@@ -1,10 +1,12 @@
 ---
 name: "Garmin Route Animator"
-description: "Use this when the user wants to turn one or more Garmin / GPS activity tracks (uploaded .fit/.gpx/.tcx/.zip files or fetched directly from Garmin Connect via the garmin MCP) into a polished 3D animated route flyover MP4 video with unified Polaroid map-pin photo cards, 3D terrain-locked leader lines, 4-quadrant collision-free placement, and normalized 48 kHz background music."
+description: "Use this when the user wants to turn one or more Garmin / GPS activity tracks (uploaded .fit/.gpx/.tcx/.zip files or fetched directly from Garmin Connect via the garmin MCP) into a polished 3D animated route flyover MP4 video. Photos are optional: when provided, the video uses unified Polaroid map-pin photo cards, 3D terrain-locked leader lines, and 4-quadrant collision-free placement. Background music is loudness-normalized to 48 kHz."
 ---
 # Garmin Route Animator
 
-Create a polished 3D animated route flyover MP4 video from one or more Garmin / GPS activity tracks (uploaded files or fetched from Garmin Connect), optionally featuring non-pausing Polaroid map-pin photo cards with 3D terrain-locked leader lines, 4-quadrant collision-free placement, and loudness-normalized 48 kHz background music.
+Create a polished 3D animated route flyover MP4 video from one or more Garmin / GPS activity tracks (uploaded files or fetched from Garmin Connect). Photos are optional. When the user supplies trip photos, overlay non-pausing Polaroid map-pin photo cards with 3D terrain-locked leader lines and 4-quadrant collision-free placement. When no photos are provided, skip the cards and still render the complete flyover with HUD, daily stats, outro, and loudness-normalized 48 kHz background music.
+
+The pipeline is a single engine: `web-app/` plus `scripts/render.mjs`.
 
 ---
 
@@ -16,8 +18,8 @@ Create a polished 3D animated route flyover MP4 video from one or more Garmin / 
 - **FFmpeg suite**: `ffmpeg` and `ffprobe` (video inspection, frame extraction, 48 kHz AAC audio muxing with `loudnorm`)
 - **CJK System Font** (required if using Chinese/Japanese/Korean titles): e.g. `Noto Sans CJK TC` / `Noto Sans CJK`
 - **Activity Visualizer Static Build & Playwright Runner**:
-  - Web app source: Activity Visualizer (`https://activity-visualizer.theinhumaneme.workers.dev`) or local static build (`web-app/` or polished `web-app-v17/`)
-  - Headless Playwright export script (`render.mjs` / `render-v17.mjs`)
+  - Web app source: local static build in `web-app/`
+  - Headless Playwright export script: `scripts/render.mjs`
 - **Optional Python 3** (`python3`, `fitparse` or `garmin-fit-sdk`) if extracting exact `.fit` timer/moving stats or patching GPS gaps into `.gpx`
 
 ### 2. Optional MCP Connectors
@@ -46,7 +48,7 @@ which google-chrome chromium chromium-browser || true
 # 2. Playwright & Activity Visualizer assets (adjust base dir if ported elsewhere)
 BASE_DIR="/workspace/garmin-route-animator"
 node -e "import('node:module').then(m => { const r = m.createRequire('$BASE_DIR/runner/package.json'); console.log('playwright-core:', r.resolve('playwright-core')); })"
-ls -d "$BASE_DIR/web-app" "$BASE_DIR/tmb/web-app-v17" "$BASE_DIR/tmb/render-v17.mjs" 2>/dev/null || true
+ls -d "$BASE_DIR/web-app" "$BASE_DIR/scripts/render.mjs" 2>/dev/null || true
 
 # 3. CJK font check (needed for Chinese titles)
 fc-list : family | grep -iE "Noto Sans CJK|PingFang|Source Han" | head -n 5 || true
@@ -60,7 +62,7 @@ Also check:
 
 ## Step 1: Gather Garmin / GPS Tracks
 
-Create a dedicated per-trip working directory (never overwrite stock `web-app/` or earlier trips), e.g. `$BASE_DIR/<trip-slug>/`:
+Create a dedicated per-trip working directory (never overwrite the stock `web-app/` or earlier trips), e.g. `$BASE_DIR/<trip-slug>/`:
 
 - **Option A — Local / Uploaded Files**:
   - Accept `.fit`, `.gpx`, `.tcx`, `.gz`, or `.zip` files and store them in `<trip-slug>/tracks/` in chronological order (`Day 1`, `Day 2`, ...).
@@ -81,6 +83,8 @@ Before building or rendering, ask the user:
    - If **yes**, collect image files (`.jpg`, `.jpeg`, `.png`, `.webp`) into `<trip-slug>/photos/`.
    - Check EXIF GPS coordinates (matched within ~300 m of the route; falls back to EXIF capture timestamp) and upright orientation. Exclude any preview grids, contact sheets, or `.json` metadata files.
    - Default photo style: **unified compact Polaroid map-pin cards** for **all** photos (including the final day's photo — no sudden fullscreen takeover that breaks route continuity).
+   - If **no**, or if the user does not provide photos, skip photo collection. Do **not** invent placeholder images. Render the flyover with HUD, daily stats, outro, and audio only.
+   - `--photos` / `--photos-dir` omitted, a missing directory, an empty directory, or a directory with zero valid image files all count as no-photo mode.
 2. **Title & Background Music**:
    - Confirm the trip title (supports bilingual, e.g. `Tour du Mont Blanc · 白朗峰環線`).
    - Ask whether to include free CC BY 4.0 ambient cinematic music (default: Uniq *Art Of Silence V2*, or a user-provided audio file, or silent).
@@ -90,9 +94,9 @@ Before building or rendering, ask the user:
 
 ---
 
-## Step 3: Prepare Per-Trip Web App (v17 Polaroid Map-Pin Preset)
+## Step 3: Prepare Per-Trip Web App (Polaroid Map-Pin Preset)
 
-Copy the web app into `<trip-slug>/web-app/` (using `tmb/web-app-v17/` & `tmb/render-v17.mjs` as the reference implementation) and customize for the current trip's metadata:
+Copy `web-app/` into `<trip-slug>/web-app/` and use `scripts/render.mjs` as the renderer. Set `AV_WEB_APP_DIR` to the trip's `web-app` folder when rendering a customized copy. Customize for the current trip's metadata:
 
 1. **Continuous Route & Clean Day Junctions**:
    - Set `privacyRadius = 0` to eliminate the default 200 m start/finish blank gap.
@@ -104,6 +108,7 @@ Copy the web app into `<trip-slug>/web-app/` (using `tmb/web-app-v17/` & `tmb/re
    - **Clean HUD & Labels**: Hide debug/clutter badges (`TIME ×... · TERRAIN ×1.1`, `HC CLIMB`, `FINAL KICK`, stray low-elevation or out-of-region labels). Use clear bottom labels (`TODAY TIME` / `TODAY DIST` for multi-day, or `TIME` / `DIST` for single-day).
    - **Accurate Totals**: Show official per-day Garmin stats in the top card, align final-day live timer to Garmin timer time, and display cumulative multi-day `FINISH` / `OUTRO` total timer time + total moving time.
 3. **Unified Compact Polaroid Map-Pin Cards (All Photos, If Enabled)**:
+   - Skip this entire subsection when no photos are provided. The flyover, HUD, daily stats, `FINISH`, and full-loop outro still render.
    - **Polaroid Styling**:
      - Compact width: **`38–42%`** of frame width (`~275–302 px` on `720×1280`; compact fallback `34–36%` when a hairpin turn is tight), uncropped natural aspect ratio, warm off-white paper `#F8F6F1`, `11–12 px` top/side borders, `36–40 px` bottom chin, `4–5 px` corner radius, soft drop shadow, gentle `±2.5°` tilt (leaning away from the route).
      - Dark charcoal `#22252A` single-line chin caption: `Day X · XX.X km · HH:MM AM/PM` (in the trip's local timezone).
@@ -123,7 +128,7 @@ Copy the web app into `<trip-slug>/web-app/` (using `tmb/web-app-v17/` & `tmb/re
 
 ## Step 4: Pre-Audit, Render Video & Mux 48 kHz Audio
 
-1. **Run Fast Pre-Audit First (`--audit-only`)**:
+1. **Run Fast Pre-Audit First (`--audit-only`)** when photos are enabled:
    - Before committing 25–35 minutes to full CPU rendering, run the fast `--audit-only` pass and verify that **100% of photos** pass all 6 programmatic invariants in `audit.json`:
      1. `triggerIndex >= photoIndex` (`100%` true)
      2. `clampedFrames === 0` (`anchorIndex === photoIndex` on every frame)
@@ -131,14 +136,17 @@ Copy the web app into `<trip-slug>/web-app/` (using `tmb/web-app-v17/` & `tmb/re
      4. `hudOverlapFrames === 0` (strictly inside `y ∈ [218, 812]`)
      5. `dayMismatchFrames === 0` (`startDay === endDay === photoDay`)
      6. `anchor_to_route_px <= 2 px` (`0.00 px` on WebGL map canvas)
+   - When no photos are provided, skip the photo-card invariants. `--audit-only` still succeeds and writes `audit.json` with `photosEnabled: false` and `photoAuditSkipped: true`.
 
 2. **Full Render**:
-   Run rendering in a background job/subagent and inform the user of the expected render time up front (on CPU SwiftShader WebGL at `720p / 30fps / lite`, expect ~`0.7–1.4 s` per frame: ~15–20 min for 45 s, ~25–35 min for 95–105 s):
+   Run rendering in a background job/subagent and inform the user of the expected render time up front (on CPU SwiftShader WebGL at `720p / 30fps / lite`, expect ~`0.7–1.4 s` per frame: ~15–20 min for 45 s, ~25–35 min for 95–105 s).
+
+   **With photos:**
 
 ```bash
-node <trip-slug>/render.mjs \
+node scripts/render.mjs \
   --tracks <trip-slug>/tracks-patched/*.gpx \
-  --photos <trip-slug>/photos/*.jpg \
+  --photos <trip-slug>/photos \
   --out <trip-slug>/route-raw.mp4 \
   --aspect 9:16 \
   --res 720p \
@@ -151,6 +159,28 @@ node <trip-slug>/render.mjs \
   --no-credit \
   --timeout 3600
 ```
+
+   `--photos-dir <trip-slug>/photos` is equivalent to `--photos <trip-slug>/photos`.
+
+   **Without photos** (omit `--photos` / `--photos-dir`):
+
+```bash
+node scripts/render.mjs \
+  --tracks <trip-slug>/tracks-patched/*.gpx \
+  --out <trip-slug>/route-raw.mp4 \
+  --aspect 9:16 \
+  --res 720p \
+  --fps 30 \
+  --duration 65 \
+  --detail lite \
+  --opening globe \
+  --theme satellite \
+  --units metric \
+  --no-credit \
+  --timeout 3600
+```
+
+   If you copied the renderer next to a trip web app, point it at that build with `AV_WEB_APP_DIR=<trip-slug>/web-app`.
 
 3. **Audio Muxing (when music is enabled)**:
    - Check music duration with `ffprobe` (trim cleanly if longer than the video, or crossfade-loop seamlessly if shorter so music covers 100% of the video).
@@ -170,11 +200,13 @@ ffmpeg -y -i <trip-slug>/route-raw.mp4 -i <audio-file> \
 1. **Technical & Programmatic Verification**:
    - Run `ffprobe` to verify H.264 `720×1280` `30 fps`, target duration, and AAC `48000 Hz` stereo audio.
    - Run `ffmpeg -i <trip-slug>/route-final.mp4 -af volumedetect -f null -` to confirm non-silent, properly normalized audio.
-   - Confirm `verify/audit.json` passed all 6 invariants on 100% of photos.
+   - If photos were used, confirm `verify/audit.json` (or the `--audit-out` path) passed all 6 invariants on 100% of photos.
+   - If no photos were used, confirm the render completed without Polaroid cards and that photo-specific audit checks were skipped (`photoAuditSkipped: true`).
 2. **Visual Head & Tail Frame Verification**:
-   - Extract **head & tail frames** of representative Polaroid cards (plus `opening`, `FINISH`, and `outro`) and inspect them visually:
+   - Extract **head & tail frames** of `opening`, `FINISH`, and `outro`. If photos were used, also inspect representative Polaroid cards:
      - **Opening (~1.2 s)**: legible title, 97% opaque card, zero map-text bleed.
-     - **Head vs. Tail of Polaroid cards**: confirm the orange leader-line pin stays rock-solid on fixed point A on the orange trail while the leading white dot & `TODAY DIST` visibly advance forward, with zero route or HUD overlap and matching `DAY X OF N`.
+     - **Head vs. Tail of Polaroid cards** (photo mode only): confirm the orange leader-line pin stays rock-solid on fixed point A on the orange trail while the leading white dot & `TODAY DIST` visibly advance forward, with zero route or HUD overlap and matching `DAY X OF N`.
      - **`FINISH` & `Outro`**: accurate multi-day totals and clean closed-loop overview.
+     - **No-photo mode**: confirm the route flyover, daily HUD, `FINISH`, and outro play through with no empty photo frames or missing-image errors.
 3. **Optional Quality Review**: If a Video Critic companion skill/agent is available and the user wants a score/audit, send `<trip-slug>/route-final.mp4` for head/mid/tail review.
-4. **Cleanup & Delivery**: Delete temporary `route-raw.mp4`, then deliver `<trip-slug>/route-final.mp4` as an attachment along with a concise summary of tracks, photos, audit metrics, resolution, duration, and audio specs.
+4. **Cleanup & Delivery**: Delete temporary `route-raw.mp4`, then deliver `<trip-slug>/route-final.mp4` as an attachment along with a concise summary of tracks, photos (or that none were used), audit metrics, resolution, duration, and audio specs.

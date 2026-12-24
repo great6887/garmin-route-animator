@@ -8,7 +8,19 @@ import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const WEB_APP_DIR = process.env.AV_WEB_APP_DIR || path.join(__dirname, "web-app-v17");
+function resolveWebAppDir() {
+  if (process.env.AV_WEB_APP_DIR) return path.resolve(process.env.AV_WEB_APP_DIR);
+  const candidates = [
+    path.join(__dirname, "web-app"),
+    path.join(__dirname, "..", "web-app"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, "index.html"))) return candidate;
+  }
+  return candidates[1];
+}
+
+const WEB_APP_DIR = resolveWebAppDir();
 
 const require = createRequire(new URL("../runner/package.json", import.meta.url));
 const { chromium } = require("playwright-core");
@@ -63,11 +75,13 @@ function printHelp() {
 Options:
   --tracks <files...>   One or more .fit, .gpx, .tcx, or .zip files (required)
   --photos <paths...>   Optional photo files or directories of images
+  --photos-dir <dir>    Optional directory of images (same as passing a directory to --photos)
+                        Omit photos, or pass a missing/empty directory, to render without photo cards.
   --out <path>          Output video file path, e.g. output.mp4 (required)
   --aspect <ratio>      9:16 | 4:5 | 1:1 | 16:9 | 21:9 (default: 9:16)
   --res <quality>       720p | 1080p | 4k (default: 720p)
   --fps <rate>          30 | 60 (default: 30)
-  --duration <sec>      15|30|60|90|120|150|180|210|240|270|300 (default: 15)
+  --duration <sec>      15|30|36|40|45|60|65|90|120|150|180|210|240|270|300 (default: 15)
   --detail <level>      lite | standard | high (default: lite, best for CPU SwiftShader)
   --opening <mode>      local | globe (default: local, skips slow globe dive)
   --theme <style>       night | golden | editorial | satellite | noir | bluehour | blueprint
@@ -78,6 +92,8 @@ Options:
                         slightly shorter clip (fewer/cheaper frames)
   --screenshot <png>    Save a screenshot of the final page state (debugging)
   --timeout <sec>       Render timeout in seconds (default: 1800)
+  --audit-only          Run the fast photo-card audit without encoding the full video
+  --audit-out <path>    Write audit.json to this path (default: <out-dir>/audit.json)
   -h, --help            Show this help message
 `);
 }
@@ -100,7 +116,7 @@ function parseArgs(argv) {
     screenshot: null,
     timeout: 1800,
     auditOnly: false,
-    auditOut: "/workspace/garmin-route-animator/tmb/verify-v15/audit.json",
+    auditOut: null,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -112,7 +128,7 @@ function parseArgs(argv) {
       while (i + 1 < argv.length && !argv[i + 1].startsWith("--")) {
         opts.tracks.push(argv[++i]);
       }
-    } else if (arg === "--photos") {
+    } else if (arg === "--photos" || arg === "--photos-dir") {
       while (i + 1 < argv.length && !argv[i + 1].startsWith("--")) {
         opts.photos.push(argv[++i]);
       }
@@ -170,26 +186,48 @@ function parseArgs(argv) {
     return abs;
   });
 
-  // Resolve and expand photo files / directories
+  opts.photos = collectPhotoFiles(opts.photos);
+  opts.out = path.resolve(opts.out);
+  if (!opts.auditOut) opts.auditOut = path.join(path.dirname(opts.out), "audit.json");
+  return opts;
+}
+
+function collectPhotoFiles(photoInputs) {
   const expandedPhotos = [];
-  for (const p of opts.photos) {
+  const seen = new Set();
+  const addFile = (full) => {
+    if (seen.has(full)) return;
+    seen.add(full);
+    expandedPhotos.push(full);
+  };
+
+  for (const p of photoInputs) {
+    if (!p) continue;
     const abs = path.resolve(p);
-    if (!fs.existsSync(abs)) throw new Error(`Photo path not found: ${abs}`);
+    if (!fs.existsSync(abs)) {
+      console.warn(`[render] Photo path not found, continuing without it: ${abs}`);
+      continue;
+    }
     const st = fs.statSync(abs);
     if (st.isDirectory()) {
+      let found = 0;
       for (const entry of fs.readdirSync(abs).sort()) {
         const full = path.join(abs, entry);
         if (fs.statSync(full).isFile() && IMAGE_EXTS.has(path.extname(entry).toLowerCase())) {
-          expandedPhotos.push(full);
+          addFile(full);
+          found++;
         }
       }
+      if (found === 0) {
+        console.warn(`[render] No valid image files in ${abs}; photo cards will be skipped if none remain.`);
+      }
+    } else if (st.isFile() && IMAGE_EXTS.has(path.extname(abs).toLowerCase())) {
+      addFile(abs);
     } else {
-      expandedPhotos.push(abs);
+      console.warn(`[render] Skipping non-image photo path: ${abs}`);
     }
   }
-  opts.photos = expandedPhotos;
-  opts.out = path.resolve(opts.out);
-  return opts;
+  return expandedPhotos;
 }
 
 function lengthLabel(s) {
@@ -356,7 +394,7 @@ async function main() {
       console.error(`[pageerror] ${e.message}`);
     });
     page.on("console", (msg) => {
-      if (msg.text().includes("[v15-photos]") || msg.text().includes("[v14-photos]")) console.log(msg.text());
+      if (msg.text().includes("[photos]")) console.log(msg.text());
       if (msg.type() === "error") {
         const txt = msg.text();
         if (txt.includes("status of 404") || txt.includes("Tile request failed (404)")) return;
@@ -464,7 +502,7 @@ async function main() {
       }
     }
 
-    // Photos
+    // Photos are optional. Missing, empty, or image-free inputs skip Polaroid cards.
     if (opts.photos.length > 0) {
       console.log(`[render] Adding ${opts.photos.length} photo(s)...`);
       const photoInput = page.locator('input[type="file"][accept*="image"]').first();
@@ -483,6 +521,8 @@ async function main() {
         return match ? match[0] : "";
       });
       console.log(`[render] Photo status: ${hint}`);
+    } else {
+      console.log("[render] No photos provided; rendering the route flyover without Polaroid cards.");
     }
 
     // Start rendering
@@ -492,15 +532,18 @@ async function main() {
     const renderBtn = page.getByRole("button", { name: /^Render video/ });
     await renderBtn.waitFor({ state: "visible", timeout: 15_000 });
     if (opts.auditOnly) {
-      await page.evaluate(() => { window.__V17_AUDIT_ONLY__ = true; });
+      await page.evaluate(() => { window.__AUDIT_ONLY__ = true; });
     }
     await renderBtn.click();
     if (opts.auditOnly) {
       console.log("[render] Waiting for fast --audit-only pre-pass...");
-      await page.waitForFunction(() => Boolean(window.__V17_AUDIT__ && window.__V17_AUDIT__.done), null, { timeout: 300_000 });
-      const audit = await page.evaluate(() => window.__V17_AUDIT__);
+      await page.waitForFunction(() => Boolean(window.__AUDIT__ && window.__AUDIT__.done), null, { timeout: 300_000 });
+      const audit = await page.evaluate(() => window.__AUDIT__);
       fs.mkdirSync(path.dirname(opts.auditOut), { recursive: true });
       fs.writeFileSync(opts.auditOut, JSON.stringify(audit, null, 2));
+      if (!opts.photos.length || audit?.photoAuditSkipped) {
+        console.log("[render] No photos present; photo-specific audit checks were skipped.");
+      }
       console.log("[render] Audit written -> " + opts.auditOut);
       return;
     }
@@ -562,14 +605,25 @@ async function main() {
     if (opts.screenshot) await page.screenshot({ path: opts.screenshot }).catch(() => {});
     console.log("[render] Video ready! Downloading...");
     try {
-      const audit = await page.evaluate(() => window.__V17_AUDIT__ || null);
+      const audit = await page.evaluate(() => window.__AUDIT__ || null);
       if (audit && opts.auditOut) {
         fs.mkdirSync(path.dirname(opts.auditOut), { recursive: true });
         fs.writeFileSync(opts.auditOut, JSON.stringify(audit, null, 2));
         console.log("[render] Live audit written -> " + opts.auditOut);
+      } else if (!opts.photos.length && opts.auditOut) {
+        const skipped = {
+          done: true,
+          photosEnabled: false,
+          photoAuditSkipped: true,
+          schedule: [],
+          cards: {},
+        };
+        fs.mkdirSync(path.dirname(opts.auditOut), { recursive: true });
+        fs.writeFileSync(opts.auditOut, JSON.stringify(skipped, null, 2));
+        console.log("[render] No-photo audit written -> " + opts.auditOut);
       }
     } catch (e) {
-      console.warn("[render] Warning: could not read __V17_AUDIT__:", e?.message || e);
+      console.warn("[render] Warning: could not read __AUDIT__:", e?.message || e);
     }
 
     const downloadLink = page.locator("a[download]").filter({ hasText: /Download video/ }).first();
