@@ -1,0 +1,8 @@
+{
+  "name": "garmin-route-animator-runner",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}

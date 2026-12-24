@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# OS
+.DS_Store
+
+# Rendered videos
+*.mp4
+
+# Temporary render artifacts
+*.download.tmp
+*.tmp
+tmp/
+temp/
+frames/
+verify/
+verify-*/
+audit.json
