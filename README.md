@@ -39,6 +39,8 @@ node scripts/render.mjs \
 
 The audit gate requires 100% of photos placed, `triggerIndex >= photoIndex`, `clampedFrames === 0`, `overlapFrames === 0`, `hudOverlapFrames === 0`, `dayMismatchFrames === 0`, `anchor_to_route_px <= 8`, and `anchor_to_route_mean_px <= 2`. No-photo mode skips those checks and exits 0.
 
+`--audit-only` logs progress every 15 s and fails with tile/console diagnostics if the wait exceeds `--audit-timeout <sec>` (or `AV_AUDIT_TIMEOUT_S`, default 3300). Optional `--tile-cache-dir <dir>` / `AV_TILE_CACHE_DIR` caches proxied map-tile 200 responses across runs. Regions without high-zoom Mapterhorn DEM (for example Taiwan) synthesize missing tiles from AWS Terrarium or a lower-zoom ancestor so 3D terrain stays intact.
+
 Validate an existing audit file without rendering:
 
 ```bash

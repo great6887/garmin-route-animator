@@ -16,3 +16,5 @@ frames/
 verify/
 verify-*/
 audit.json
+.tile-cache/
+tile-cache/

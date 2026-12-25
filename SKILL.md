@@ -140,6 +140,9 @@ Copy `web-app/` into `<trip-slug>/web-app/` and use `scripts/render.mjs` as the 
      6. Leader-line pin on the 3D route: per-card `anchor_to_route_px <= 8` and `anchor_to_route_mean_px <= 2` (the renderer snaps within 4 px; the max bound leaves a small margin for one-frame antialias spikes while still catching 15–40 px detachment)
    - `--allow-audit-fail` exists only for debugging a broken audit; never use it for a deliverable.
    - When no photos are provided, skip the photo-card invariants. `--audit-only` still succeeds (exit 0) and writes `audit.json` with `photosEnabled: false` and `photoAuditSkipped: true`.
+   - `--audit-only` prints progress every 15 s. Cap the wait with `--audit-timeout <sec>` or `AV_AUDIT_TIMEOUT_S` (default 3300). On timeout the renderer reports the setup stage, recent console/page errors, and failed DEM tile URLs.
+   - Optional `--tile-cache-dir <dir>` or `AV_TILE_CACHE_DIR` stores proxied map-tile 200 responses so repeated audits/renders do not re-fetch the same tiles.
+   - If Mapterhorn has no high-zoom DEM for the region, the bundled `web-app/` synthesizes those tiles from AWS Terrarium or a lower-zoom ancestor (nearest-neighbor / height-space resampling) so 3D terrain stays available and map setup does not hang. If map load still cannot finish, setup fails with a timeout that names the Mapterhorn DEM source.
 
 ```bash
 node scripts/render.mjs \

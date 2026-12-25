@@ -5,7 +5,13 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import { enforceAuditGate } from "./audit-invariants.mjs";
+import {
+  resolveAuditTimeoutS,
+  summarizeAuditProgress,
+  formatAuditTimeoutDiagnostics,
+} from "./audit-wait.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,6 +101,9 @@ Options:
   --timeout <sec>       Render timeout in seconds (default: 1800)
   --audit-only          Run the fast photo-card audit without encoding the full video
   --audit-out <path>    Write audit.json to this path (default: <out-dir>/audit.json)
+  --audit-timeout <sec> Max seconds to wait for --audit-only (default: 3300, or AV_AUDIT_TIMEOUT_S)
+  --tile-cache-dir <d>  Optional on-disk cache for proxied map-tile 200 responses
+                        (or set AV_TILE_CACHE_DIR)
   --allow-audit-fail    Continue after a failed photo audit (debugging only)
   --check-audit <path>  Validate an existing audit.json and exit (no render)
   --photos-provided <n> Photo count used with --check-audit (default: 0)
@@ -121,6 +130,8 @@ function parseArgs(argv) {
     timeout: 1800,
     auditOnly: false,
     auditOut: null,
+    auditTimeout: null,
+    tileCacheDir: process.env.AV_TILE_CACHE_DIR ? path.resolve(process.env.AV_TILE_CACHE_DIR) : null,
     allowAuditFail: false,
     checkAudit: null,
     photosProvided: 0,
@@ -169,6 +180,10 @@ function parseArgs(argv) {
       opts.auditOnly = true;
     } else if (arg === "--audit-out") {
       opts.auditOut = path.resolve(argv[++i]);
+    } else if (arg === "--audit-timeout") {
+      opts.auditTimeout = Number(argv[++i]);
+    } else if (arg === "--tile-cache-dir") {
+      opts.tileCacheDir = path.resolve(argv[++i]);
     } else if (arg === "--allow-audit-fail") {
       opts.allowAuditFail = true;
     } else if (arg === "--check-audit") {
@@ -198,6 +213,10 @@ function parseArgs(argv) {
   if (opts.units !== null && !VALID_UNITS.has(opts.units)) throw new Error(`Invalid --units "${opts.units}". Must be metric or imperial`);
   if (opts.opening !== "local" && opts.opening !== "globe") throw new Error(`Invalid --opening "${opts.opening}". Must be local or globe`);
   if (!Number.isFinite(opts.timeout) || opts.timeout <= 0) throw new Error(`Invalid --timeout "${opts.timeout}"`);
+  opts.auditTimeout = resolveAuditTimeoutS({
+    cliValue: opts.auditTimeout,
+    envValue: process.env.AV_AUDIT_TIMEOUT_S,
+  });
 
   // Resolve and verify track files
   opts.tracks = opts.tracks.map((p) => {
@@ -266,6 +285,146 @@ function findChrome() {
     if (fs.existsSync(c)) return c;
   }
   throw new Error("Could not find Chrome/Chromium executable. Set CHROME_PATH env var.");
+}
+
+const TILE_HOST_RE =
+  /(?:tiles\.mapterhorn\.com|elevation-tiles-prod\/terrarium|tiles\.openfreemap\.org|server\.arcgisonline\.com)/i;
+
+function tileCacheKey(url) {
+  return createHash("sha1").update(url).digest("hex");
+}
+
+async function installTileCache(page, cacheDir) {
+  if (!cacheDir) return;
+  fs.mkdirSync(cacheDir, { recursive: true });
+  console.log(`[render] Tile cache enabled at ${cacheDir}`);
+  await page.route((url) => TILE_HOST_RE.test(url.href), async (route) => {
+    const req = route.request();
+    if (req.method() !== "GET") {
+      await route.continue();
+      return;
+    }
+    const url = req.url();
+    const key = tileCacheKey(url);
+    const bodyPath = path.join(cacheDir, key);
+    const metaPath = `${bodyPath}.json`;
+    try {
+      if (fs.existsSync(bodyPath) && fs.existsSync(metaPath)) {
+        const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+        await route.fulfill({
+          status: meta.status || 200,
+          headers: meta.headers || { "content-type": "application/octet-stream" },
+          body: fs.readFileSync(bodyPath),
+        });
+        return;
+      }
+      const response = await route.fetch();
+      const body = await response.body();
+      const status = response.status();
+      const contentType = response.headers()["content-type"] || "application/octet-stream";
+      if (status === 200) {
+        fs.writeFileSync(bodyPath, body);
+        fs.writeFileSync(
+          metaPath,
+          JSON.stringify({
+            status,
+            headers: {
+              "content-type": contentType,
+              "access-control-allow-origin": "*",
+            },
+          }),
+        );
+      }
+      await route.fulfill({
+        status,
+        headers: {
+          "content-type": contentType,
+          "access-control-allow-origin": "*",
+        },
+        body,
+      });
+    } catch (err) {
+      console.warn(`[render] Tile proxy failed for ${url}: ${err?.message || err}`);
+      await route.continue().catch(() => {});
+    }
+  });
+}
+
+async function readAuditSnapshot(page) {
+  try {
+    return await page.evaluate(() => {
+      const alerts = [...document.querySelectorAll('[role="alert"]')]
+        .map((el) => (el.textContent || "").replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+      return {
+        setupStage: window.__MAP_SETUP__?.stage || null,
+        failedTiles: Array.isArray(window.__DEM_TILE_FAILURES__)
+          ? window.__DEM_TILE_FAILURES__.slice(-20)
+          : [],
+        audit: window.__AUDIT__ || null,
+        alerts,
+        crashed: false,
+      };
+    });
+  } catch (err) {
+    return {
+      setupStage: "page-unavailable",
+      failedTiles: [],
+      audit: null,
+      alerts: [],
+      crashed: /closed|crashed/i.test(String(err?.message || err)),
+      error: String(err?.message || err),
+    };
+  }
+}
+
+async function waitForAuditOnly(page, browser, opts, startTime, diagnostics) {
+  const timeoutS = opts.auditTimeout;
+  const deadline = Date.now() + timeoutS * 1000;
+  const pollMs = 2000;
+  const logEveryMs = 15000;
+  let lastLog = 0;
+  let crashMsg = null;
+  page.on("crash", () => {
+    crashMsg = "The browser tab crashed (out of memory?)";
+  });
+
+  console.log(
+    `[render] Waiting for --audit-only pre-pass (timeout=${timeoutS}s, progress every 15s)...`,
+  );
+
+  while (Date.now() < deadline) {
+    if (crashMsg) throw new Error(crashMsg);
+    if (!browser.isConnected()) throw new Error("Browser closed unexpectedly during audit");
+    const snap = await readAuditSnapshot(page);
+    if (snap.crashed) throw new Error(`Page lost during audit: ${snap.error || "crashed"}`);
+    if (snap.alerts?.length) {
+      throw new Error(`Activity Visualizer reported a setup/audit error: ${snap.alerts.join(" | ")}`);
+    }
+    if (snap.audit && snap.audit.done) return snap.audit;
+
+    const now = Date.now();
+    if (now - lastLog >= logEveryMs) {
+      lastLog = now;
+      const elapsedS = ((now - startTime) / 1000).toFixed(0);
+      console.log(summarizeAuditProgress(snap, elapsedS));
+    }
+    await new Promise((r) => setTimeout(r, pollMs));
+  }
+
+  const snap = await readAuditSnapshot(page);
+  const elapsedS = ((Date.now() - startTime) / 1000).toFixed(0);
+  const failedTiles = [...(snap.failedTiles || []), ...(diagnostics.failedTiles || [])];
+  throw new Error(
+    formatAuditTimeoutDiagnostics({
+      timeoutS,
+      elapsedS,
+      snapshot: { ...snap, failedTiles },
+      consoleErrors: diagnostics.consoleErrors,
+      pageErrors: diagnostics.pageErrors,
+      alerts: snap.alerts || [],
+    }),
+  );
 }
 
 function startStaticServer(rootDir) {
@@ -404,6 +563,10 @@ async function main() {
     }
 
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      window.__MAP_SETUP_TIMEOUT_MS__ = 120000;
+    });
+    await installTileCache(page, opts.tileCacheDir);
     // Headless Chrome: Activity Visualizer streams the MP4 into the Origin Private File
     // System (OPFS) and, after all frames are encoded, reads it back with getFile(). In
     // this headless setup that read failed with NotFoundError ("A requested file or
@@ -420,16 +583,33 @@ async function main() {
     }
 
     const pageErrors = [];
+    const consoleErrors = [];
+    const failedTileRequests = [];
     page.on("pageerror", (e) => {
       pageErrors.push(e.message);
       console.error(`[pageerror] ${e.message}`);
     });
     page.on("console", (msg) => {
-      if (msg.text().includes("[photos]")) console.log(msg.text());
+      const txt = msg.text();
+      if (txt.includes("[photos]")) console.log(txt);
       if (msg.type() === "error") {
-        const txt = msg.text();
+        consoleErrors.push(txt);
+        if (consoleErrors.length > 40) consoleErrors.shift();
         if (txt.includes("status of 404") || txt.includes("Tile request failed (404)")) return;
         console.error(`[console.error] ${txt}`);
+      }
+    });
+    page.on("requestfailed", (req) => {
+      const url = req.url();
+      if (TILE_HOST_RE.test(url)) {
+        failedTileRequests.push(`${url} (${req.failure()?.errorText || "failed"})`);
+        if (failedTileRequests.length > 40) failedTileRequests.shift();
+      }
+    });
+    page.on("response", (res) => {
+      if (res.status() === 404 && TILE_HOST_RE.test(res.url())) {
+        failedTileRequests.push(`${res.url()} (404)`);
+        if (failedTileRequests.length > 40) failedTileRequests.shift();
       }
     });
 
@@ -567,9 +747,11 @@ async function main() {
     }
     await renderBtn.click();
     if (opts.auditOnly) {
-      console.log("[render] Waiting for fast --audit-only pre-pass...");
-      await page.waitForFunction(() => Boolean(window.__AUDIT__ && window.__AUDIT__.done), null, { timeout: 300_000 });
-      const audit = await page.evaluate(() => window.__AUDIT__);
+      const audit = await waitForAuditOnly(page, browser, opts, startTime, {
+        consoleErrors,
+        pageErrors: [...pageErrors, ...failedTileRequests],
+        failedTiles: failedTileRequests,
+      });
       if (audit && typeof audit === "object") {
         audit.photosProvided = opts.photos.length;
         audit.photosPlaced = Array.isArray(audit.schedule) ? audit.schedule.length : 0;
