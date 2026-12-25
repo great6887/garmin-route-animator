@@ -5,6 +5,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { enforceAuditGate } from "./audit-invariants.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -94,6 +95,9 @@ Options:
   --timeout <sec>       Render timeout in seconds (default: 1800)
   --audit-only          Run the fast photo-card audit without encoding the full video
   --audit-out <path>    Write audit.json to this path (default: <out-dir>/audit.json)
+  --allow-audit-fail    Continue after a failed photo audit (debugging only)
+  --check-audit <path>  Validate an existing audit.json and exit (no render)
+  --photos-provided <n> Photo count used with --check-audit (default: 0)
   -h, --help            Show this help message
 `);
 }
@@ -117,6 +121,9 @@ function parseArgs(argv) {
     timeout: 1800,
     auditOnly: false,
     auditOut: null,
+    allowAuditFail: false,
+    checkAudit: null,
+    photosProvided: 0,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -162,9 +169,22 @@ function parseArgs(argv) {
       opts.auditOnly = true;
     } else if (arg === "--audit-out") {
       opts.auditOut = path.resolve(argv[++i]);
+    } else if (arg === "--allow-audit-fail") {
+      opts.allowAuditFail = true;
+    } else if (arg === "--check-audit") {
+      opts.checkAudit = path.resolve(argv[++i]);
+    } else if (arg === "--photos-provided") {
+      opts.photosProvided = Number(argv[++i]);
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
+  }
+
+  if (opts.checkAudit) {
+    if (!Number.isFinite(opts.photosProvided) || opts.photosProvided < 0) {
+      throw new Error(`Invalid --photos-provided "${opts.photosProvided}"`);
+    }
+    return opts;
   }
 
   if (opts.tracks.length === 0) throw new Error("--tracks is required (at least 1 track file)");
@@ -321,6 +341,17 @@ async function chooseSegmented(page, groupName, optionLabel) {
 async function main() {
   const startTime = Date.now();
   const opts = parseArgs(process.argv.slice(2));
+  if (opts.checkAudit) {
+    if (!fs.existsSync(opts.checkAudit)) throw new Error(`Audit file not found: ${opts.checkAudit}`);
+    const audit = JSON.parse(fs.readFileSync(opts.checkAudit, "utf8"));
+    const photosProvided = opts.photosProvided || opts.photos.length || Number(audit.photosProvided) || 0;
+    enforceAuditGate(audit, {
+      photosProvided,
+      allowFail: opts.allowAuditFail,
+      auditPath: opts.checkAudit,
+    });
+    return;
+  }
   const chromePath = findChrome();
 
   if (!fs.existsSync(path.join(WEB_APP_DIR, "index.html"))) {
@@ -539,12 +570,21 @@ async function main() {
       console.log("[render] Waiting for fast --audit-only pre-pass...");
       await page.waitForFunction(() => Boolean(window.__AUDIT__ && window.__AUDIT__.done), null, { timeout: 300_000 });
       const audit = await page.evaluate(() => window.__AUDIT__);
+      if (audit && typeof audit === "object") {
+        audit.photosProvided = opts.photos.length;
+        audit.photosPlaced = Array.isArray(audit.schedule) ? audit.schedule.length : 0;
+      }
       fs.mkdirSync(path.dirname(opts.auditOut), { recursive: true });
       fs.writeFileSync(opts.auditOut, JSON.stringify(audit, null, 2));
       if (!opts.photos.length || audit?.photoAuditSkipped) {
         console.log("[render] No photos present; photo-specific audit checks were skipped.");
       }
       console.log("[render] Audit written -> " + opts.auditOut);
+      enforceAuditGate(audit, {
+        photosProvided: opts.photos.length,
+        allowFail: opts.allowAuditFail,
+        auditPath: opts.auditOut,
+      });
       return;
     }
 
@@ -604,26 +644,37 @@ async function main() {
     }
     if (opts.screenshot) await page.screenshot({ path: opts.screenshot }).catch(() => {});
     console.log("[render] Video ready! Downloading...");
+    let liveAudit = null;
     try {
-      const audit = await page.evaluate(() => window.__AUDIT__ || null);
-      if (audit && opts.auditOut) {
+      liveAudit = await page.evaluate(() => window.__AUDIT__ || null);
+      if (liveAudit && typeof liveAudit === "object") {
+        liveAudit.photosProvided = opts.photos.length;
+        liveAudit.photosPlaced = Array.isArray(liveAudit.schedule) ? liveAudit.schedule.length : 0;
+        liveAudit.done = true;
+      }
+      if (liveAudit && opts.auditOut) {
         fs.mkdirSync(path.dirname(opts.auditOut), { recursive: true });
-        fs.writeFileSync(opts.auditOut, JSON.stringify(audit, null, 2));
+        fs.writeFileSync(opts.auditOut, JSON.stringify(liveAudit, null, 2));
         console.log("[render] Live audit written -> " + opts.auditOut);
       } else if (!opts.photos.length && opts.auditOut) {
-        const skipped = {
+        liveAudit = {
           done: true,
           photosEnabled: false,
           photoAuditSkipped: true,
+          photosProvided: 0,
+          photosPlaced: 0,
           schedule: [],
           cards: {},
         };
         fs.mkdirSync(path.dirname(opts.auditOut), { recursive: true });
-        fs.writeFileSync(opts.auditOut, JSON.stringify(skipped, null, 2));
+        fs.writeFileSync(opts.auditOut, JSON.stringify(liveAudit, null, 2));
         console.log("[render] No-photo audit written -> " + opts.auditOut);
       }
     } catch (e) {
       console.warn("[render] Warning: could not read __AUDIT__:", e?.message || e);
+    }
+    if (opts.photos.length && !liveAudit) {
+      throw new Error("Photo render finished without window.__AUDIT__; refusing to treat the video as verified.");
     }
 
     const downloadLink = page.locator("a[download]").filter({ hasText: /Download video/ }).first();
@@ -675,6 +726,11 @@ async function main() {
     if (pageErrors.length > 0) {
       console.warn(`[render] Warning: ${pageErrors.length} page error(s) occurred during render.`);
     }
+    enforceAuditGate(liveAudit, {
+      photosProvided: opts.photos.length,
+      allowFail: opts.allowAuditFail,
+      auditPath: opts.auditOut,
+    });
   } finally {
     if (browser) await browser.close().catch(() => {});
     await new Promise((r) => server.close(r));

@@ -6,7 +6,7 @@ description: "Use this when the user wants to turn one or more Garmin / GPS acti
 
 Create a polished 3D animated route flyover MP4 video from one or more Garmin / GPS activity tracks (uploaded files or fetched from Garmin Connect). Photos are optional. When the user supplies trip photos, overlay non-pausing Polaroid map-pin photo cards with 3D terrain-locked leader lines and 4-quadrant collision-free placement. When no photos are provided, skip the cards and still render the complete flyover with HUD, daily stats, outro, and loudness-normalized 48 kHz background music.
 
-The pipeline is a single engine: `web-app/` plus `scripts/render.mjs`.
+The pipeline is a single engine: the bundled `web-app/` plus `scripts/render.mjs`. Always render with that local `web-app/` build, which projects photo pins with 3D relative terrain elevation. Do **not** use the unpatched online Activity Visualizer site (`activity-visualizer` or any hosted copy): that build projects with plain `map.project()` onto sea level and will detach Polaroid leader lines from the 3D route.
 
 ---
 
@@ -18,8 +18,9 @@ The pipeline is a single engine: `web-app/` plus `scripts/render.mjs`.
 - **FFmpeg suite**: `ffmpeg` and `ffprobe` (video inspection, frame extraction, 48 kHz AAC audio muxing with `loudnorm`)
 - **CJK System Font** (required if using Chinese/Japanese/Korean titles): e.g. `Noto Sans CJK TC` / `Noto Sans CJK`
 - **Activity Visualizer Static Build & Playwright Runner**:
-  - Web app source: local static build in `web-app/`
+  - Web app source: local static build in `web-app/` (required; never substitute the online Activity Visualizer)
   - Headless Playwright export script: `scripts/render.mjs`
+  - Rendered-pixel alignment checker: `scripts/verify-alignment.mjs`
 - **Optional Python 3** (`python3`, `fitparse` or `garmin-fit-sdk`) if extracting exact `.fit` timer/moving stats or patching GPS gaps into `.gpx`
 
 ### 2. Optional MCP Connectors
@@ -48,7 +49,7 @@ which google-chrome chromium chromium-browser || true
 # 2. Playwright & Activity Visualizer assets (adjust base dir if ported elsewhere)
 BASE_DIR="/workspace/garmin-route-animator"
 node -e "import('node:module').then(m => { const r = m.createRequire('$BASE_DIR/runner/package.json'); console.log('playwright-core:', r.resolve('playwright-core')); })"
-ls -d "$BASE_DIR/web-app" "$BASE_DIR/scripts/render.mjs" 2>/dev/null || true
+ls -d "$BASE_DIR/web-app" "$BASE_DIR/scripts/render.mjs" "$BASE_DIR/scripts/verify-alignment.mjs" 2>/dev/null || true
 
 # 3. CJK font check (needed for Chinese titles)
 fc-list : family | grep -iE "Noto Sans CJK|PingFang|Source Han" | head -n 5 || true
@@ -128,17 +129,29 @@ Copy `web-app/` into `<trip-slug>/web-app/` and use `scripts/render.mjs` as the 
 
 ## Step 4: Pre-Audit, Render Video & Mux 48 kHz Audio
 
-1. **Run Fast Pre-Audit First (`--audit-only`)** when photos are enabled:
-   - Before committing 25–35 minutes to full CPU rendering, run the fast `--audit-only` pass and verify that **100% of photos** pass all 6 programmatic invariants in `audit.json`:
-     1. `triggerIndex >= photoIndex` (`100%` true)
+1. **Run Fast Pre-Audit First (`--audit-only`)** — mandatory before every full render when photos are enabled:
+   - Point the renderer at the bundled `web-app/` (or a trip copy of that same patched build). Never audit or render against the unpatched online Activity Visualizer.
+   - Before committing 25–35 minutes to full CPU rendering, run the hard-gated `--audit-only` pass. `scripts/render.mjs` validates `window.__AUDIT__` automatically and **exits non-zero** if any invariant fails:
+     1. **100% of photos** placed/shown (`schedule.length` equals the provided photo count) and `triggerIndex >= photoIndex`
      2. `clampedFrames === 0` (`anchorIndex === photoIndex` on every frame)
      3. `overlapFrames === 0` (zero occlusion of leading white dot, advancing trail, or point A)
      4. `hudOverlapFrames === 0` (strictly inside `y ∈ [218, 812]`)
      5. `dayMismatchFrames === 0` (`startDay === endDay === photoDay`)
-     6. `anchor_to_route_px <= 2 px` (`0.00 px` on WebGL map canvas)
-   - When no photos are provided, skip the photo-card invariants. `--audit-only` still succeeds and writes `audit.json` with `photosEnabled: false` and `photoAuditSkipped: true`.
+     6. Leader-line pin on the 3D route: per-card `anchor_to_route_px <= 8` and `anchor_to_route_mean_px <= 2` (the renderer snaps within 4 px; the max bound leaves a small margin for one-frame antialias spikes while still catching 15–40 px detachment)
+   - `--allow-audit-fail` exists only for debugging a broken audit; never use it for a deliverable.
+   - When no photos are provided, skip the photo-card invariants. `--audit-only` still succeeds (exit 0) and writes `audit.json` with `photosEnabled: false` and `photoAuditSkipped: true`.
 
-2. **Full Render**:
+```bash
+node scripts/render.mjs \
+  --tracks <trip-slug>/tracks-patched/*.gpx \
+  --photos <trip-slug>/photos \
+  --out <trip-slug>/route-raw.mp4 \
+  --audit-only \
+  --aspect 9:16 --res 720p --fps 30 --duration 65 \
+  --detail lite --opening globe --theme satellite --units metric --no-credit
+```
+
+2. **Full Render** (only after `--audit-only` exits 0):
    Run rendering in a background job/subagent and inform the user of the expected render time up front (on CPU SwiftShader WebGL at `720p / 30fps / lite`, expect ~`0.7–1.4 s` per frame: ~15–20 min for 45 s, ~25–35 min for 95–105 s).
 
    **With photos:**
@@ -200,13 +213,27 @@ ffmpeg -y -i <trip-slug>/route-raw.mp4 -i <audio-file> \
 1. **Technical & Programmatic Verification**:
    - Run `ffprobe` to verify H.264 `720×1280` `30 fps`, target duration, and AAC `48000 Hz` stereo audio.
    - Run `ffmpeg -i <trip-slug>/route-final.mp4 -af volumedetect -f null -` to confirm non-silent, properly normalized audio.
-   - If photos were used, confirm `verify/audit.json` (or the `--audit-out` path) passed all 6 invariants on 100% of photos.
+   - If photos were used, confirm the full render also exited 0 and that `audit.json` passed the same hard gate on 100% of photos.
    - If no photos were used, confirm the render completed without Polaroid cards and that photo-specific audit checks were skipped (`photoAuditSkipped: true`).
-2. **Visual Head & Tail Frame Verification**:
+2. **Rendered-pixel pin alignment (mandatory when photos were used)**:
+   - After the MP4 exists, run the automated checker against the **actual exported frames** (internal `audit.json` coordinates alone are not enough):
+
+```bash
+node scripts/verify-alignment.mjs \
+  --video <trip-slug>/route-raw.mp4 \
+  --audit <trip-slug>/audit.json \
+  --out-dir <trip-slug>/verify
+```
+
+   - The script extracts head/mid/tail frames for every Polaroid card, measures the rendered pin-to-orange-route pixel distance, and writes `<trip-slug>/verify/pin-closeups.png`.
+   - Delivery is blocked unless this command exits 0.
+   - Then **visually inspect `pin-closeups.png`**. Full-frame thumbnails hide 15–40 px drift; the ~200×200 pin crops make even 5–10 px misalignment obvious. Confirm every crop shows the orange pin sitting on the orange trail.
+   - No-photo mode: `verify-alignment.mjs` exits 0 and skips pin checks when `audit.json` has `photosEnabled: false`.
+3. **Visual Head & Tail Frame Verification**:
    - Extract **head & tail frames** of `opening`, `FINISH`, and `outro`. If photos were used, also inspect representative Polaroid cards:
      - **Opening (~1.2 s)**: legible title, 97% opaque card, zero map-text bleed.
      - **Head vs. Tail of Polaroid cards** (photo mode only): confirm the orange leader-line pin stays rock-solid on fixed point A on the orange trail while the leading white dot & `TODAY DIST` visibly advance forward, with zero route or HUD overlap and matching `DAY X OF N`.
      - **`FINISH` & `Outro`**: accurate multi-day totals and clean closed-loop overview.
      - **No-photo mode**: confirm the route flyover, daily HUD, `FINISH`, and outro play through with no empty photo frames or missing-image errors.
-3. **Optional Quality Review**: If a Video Critic companion skill/agent is available and the user wants a score/audit, send `<trip-slug>/route-final.mp4` for head/mid/tail review.
-4. **Cleanup & Delivery**: Delete temporary `route-raw.mp4`, then deliver `<trip-slug>/route-final.mp4` as an attachment along with a concise summary of tracks, photos (or that none were used), audit metrics, resolution, duration, and audio specs.
+4. **Optional Quality Review**: If a Video Critic companion skill/agent is available and the user wants a score/audit, send `<trip-slug>/route-final.mp4` for head/mid/tail review.
+5. **Cleanup & Delivery**: Delete temporary `route-raw.mp4`, then deliver `<trip-slug>/route-final.mp4` as an attachment along with a concise summary of tracks, photos (or that none were used), audit metrics, resolution, duration, and audio specs. Do not deliver a photo video unless `--audit-only`, the full-render audit gate, `scripts/verify-alignment.mjs`, and visual inspection of `pin-closeups.png` all passed.
