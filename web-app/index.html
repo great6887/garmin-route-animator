@@ -18,6 +18,8 @@
     <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />
     <link rel="dns-prefetch" href="https://server.arcgisonline.com" />
     <title>Activity Visualizer</title>
+    <!-- DEM 404 fallback: synthesize missing high-zoom Mapterhorn tiles so map load cannot hang. -->
+    <script src="/dem-fallback.js"></script>
     <script>
       // Apply a saved light/dark choice before first paint.
       try {
