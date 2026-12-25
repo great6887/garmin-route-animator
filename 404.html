@@ -36,5 +36,61 @@
   </head>
   <body>
     <div id="root"></div>
-  </body>
+  <!-- UI 定案 2026-12-26: 淺色/細字體/小字/極簡/寬鬆/地圖卡片 -->
+<style>
+html,body{background:#fdfdfc!important}
+body{font-family:-apple-system,system-ui,"PingFang TC","Microsoft JhengHei",sans-serif!important;font-weight:300;color:#2b2b28}
+h1,h2,h3{font-weight:400!important;letter-spacing:.01em}
+h1{font-size:20px!important;line-height:1.35!important}
+h2{font-size:17px!important}
+.btn-primary{background:#2b2b28!important;color:#fff!important;border-radius:999px!important;font-weight:500!important}
+#landing{position:fixed;inset:0;z-index:9999;background:#fdfdfc;color:#2b2b28;overflow-y:auto;display:none}
+#landing.show{display:block}
+#landing .wrap{max-width:430px;margin:0 auto;padding:44px 28px 36px;display:flex;flex-direction:column;min-height:100%;box-sizing:border-box}
+#landing .step{font-size:9px;letter-spacing:.24em;opacity:.5;font-weight:500}
+#landing h1{margin:14px 0 8px;font-size:18px;font-weight:400}
+#landing .sub{font-size:11.5px;line-height:1.75;opacity:.65;font-weight:300}
+#landing .card{height:230px;border-radius:22px;position:relative;overflow:hidden;margin-top:26px;box-shadow:0 14px 32px rgba(60,80,65,.20);background:radial-gradient(130% 95% at 25% 0%,#d7e4d2,#a9c0a4 40%,#74917c 75%,#52705e 100%);cursor:pointer;border:0;padding:0;width:100%}
+#landing .card svg{position:absolute;inset:0;width:100%;height:100%}
+#landing .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font-size:14px;color:#2b2b28}
+#landing .hud{position:absolute;left:14px;right:14px;bottom:12px;color:#fff;font-size:10px;display:flex;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+#landing .spacer{flex:1;min-height:44px}
+#landing .cta{background:#2b2b28;color:#fff;text-align:center;padding:14px;border-radius:999px;font-size:13px;font-weight:500;border:0;width:100%;cursor:pointer}
+#landing .ghost{text-align:center;padding:13px;font-size:11.5px;opacity:.6;background:none;border:0;width:100%;cursor:pointer;color:#2b2b28}
+</style>
+<div id="landing" aria-label="首頁">
+  <div class="wrap">
+    <div class="step">路線動畫</div>
+    <h1>路線，變成影片。</h1>
+    <div class="sub">上傳 .fit / .gpx，自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。</div>
+    <button class="card" id="landing-sample" aria-label="看範例效果">
+      <svg viewBox="0 0 360 230" preserveAspectRatio="none"><path d="M40 200 C110 155 95 110 185 92 S305 48 328 22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+      <span class="play">▶</span>
+      <span class="hud"><span>範例效果</span><span>點此看範例飛越</span></span>
+    </button>
+    <div class="spacer"></div>
+    <button class="cta" id="landing-choose">選擇檔案</button>
+    <button class="ghost" id="landing-sample2">先看範例路線</button>
+  </div>
+</div>
+<script>
+(function(){
+  var landing=document.getElementById('landing');
+  function isHome(){return /\/garmin-route-animator\/?$/.test(location.pathname)||location.pathname==='/';}
+  function sync(){landing.classList.toggle('show',isHome());}
+  sync();setInterval(sync,400);window.addEventListener('popstate',sync);
+  function clickApp(re){
+    var btns=[].slice.call(document.querySelectorAll('button'));
+    var b=btns.filter(function(x){return re.test(x.textContent||'')})[0];
+    if(b){b.click();return true;}return false;
+  }
+  document.getElementById('landing-choose').addEventListener('click',function(){
+    if(!clickApp(/Choose file/i)){var i=document.querySelector('input[type=file]');if(i)i.click();}
+  });
+  function sample(){ if(clickApp(/sample flyover/i)){landing.classList.remove('show');} }
+  document.getElementById('landing-sample').addEventListener('click',sample);
+  document.getElementById('landing-sample2').addEventListener('click',sample);
+})();
+</script>
+</body>
 </html>
