@@ -219,7 +219,7 @@ if(typeof window!=='undefined'){
       cards:{},
     };
   };
-  window.__SOLVE_CARD__=function(f,timeline,map,renderer,act,W,H,proj){
+  window.__SOLVE_CARD__=async function(f,timeline,map,renderer,act,W,H,proj,waitTiles){
     let r=Math.min(W,H)/1080;
     let img=f.photos[0].image;
     let ar=img.width/Math.max(1,img.height);
@@ -233,10 +233,12 @@ if(typeof window!=='undefined'){
       let fr=timeline.frame(tt);
       let cam=fr.camera;
       map.jumpTo({center:cam.center,zoom:cam.zoom,pitch:cam.pitch,bearing:cam.bearing,elevation:cam.elevation});
+      if(waitTiles)await waitTiles();
       let pts=_sampleTrailPoints(act,fr,f._startSampleIdx,proj,f.index);
       for(let p of pts)allPts.push(p);
     }
     map.jumpTo(savedCam);
+    if(waitTiles)await waitTiles();
     let cands=_cardCandidates(W,H,r,ar);
     let evalCand=(c,buf)=>{
       let overlaps=0,minD=9999;
@@ -295,7 +297,7 @@ if(typeof window!=='undefined'){
       let c0=timeline.frame(f.start);
       renderer.apply(c0);
       await waitTiles();
-      let lay=window.__SOLVE_CARD__(f,timeline,map,renderer,act,W,H,proj);
+      let lay=await window.__SOLVE_CARD__(f,timeline,map,renderer,act,W,H,proj,waitTiles);
       let photoDay=_e(partStarts,f.index)+1;
       let trigIdx=c0.index;
       let trigFloor=Math.min(act.n-1,Math.max(0,Math.floor(trigIdx)));
@@ -308,6 +310,7 @@ if(typeof window!=='undefined'){
         let fr=timeline.frame(tt);
         let cam=fr.camera;
         map.jumpTo({center:cam.center,zoom:cam.zoom,pitch:cam.pitch,bearing:cam.bearing,elevation:cam.elevation});
+        await waitTiles();
         totalFrames++;
         let topDay=_e(partStarts,fr.index)+1;
         if(topDay!==photoDay)dayMismatchFrames++;
@@ -328,6 +331,7 @@ if(typeof window!=='undefined'){
       let sctx=scratch.getContext('2d');
       let maxAnchorPx=0,sumAnchorPx=0,anchorCount=0;
       let sampleFrames=[2,Math.round(nFrames*0.25),Math.round(nFrames*0.5),Math.round(nFrames*0.75),Math.max(2,nFrames-3)];
+      let sampleAnchors=[];
       for(let sampleK of sampleFrames){
         let tt=f.start+Math.min(f.duration-0.02,sampleK/fps);
         let fr=timeline.frame(tt);
@@ -341,7 +345,14 @@ if(typeof window!=='undefined'){
           if(dpx>maxAnchorPx)maxAnchorPx=dpx;
           sumAnchorPx+=dpx;
           anchorCount++;
+          sampleAnchors.push({t:Number(tt.toFixed(3)),x:Number(sp[0].toFixed(2)),y:Number(sp[1].toFixed(2)),dpx});
         }
+      }
+      let anchors={};
+      if(sampleAnchors.length){
+        anchors.head=sampleAnchors[0];
+        anchors.mid=sampleAnchors[Math.floor(sampleAnchors.length/2)];
+        anchors.tail=sampleAnchors[sampleAnchors.length-1];
       }
       window.__AUDIT__.cards[idx+1]={
         card:idx+1,
@@ -358,6 +369,7 @@ if(typeof window!=='undefined'){
         minClearancePx:Math.round(minClearance),pinY:Math.round(pinMinY)+'..'+Math.round(pinMaxY),
         anchor_to_route_px:Number(maxAnchorPx.toFixed(2)),
         anchor_to_route_mean_px:anchorCount?Number((sumAnchorPx/anchorCount).toFixed(2)):null,
+        anchors,
       };
       console.log('[photos] audit_card',JSON.stringify(window.__AUDIT__.cards[idx+1]));
     }
@@ -439,6 +451,12 @@ function ze(e,t,n,r,i,a,o,s,c,l,u,proj,frame){
         recA._anchorSum=(recA._anchorSum||0)+dpx;
         recA._anchorCnt=(recA._anchorCnt||0)+1;
         recA.anchor_to_route_mean_px=Number((recA._anchorSum/recA._anchorCnt).toFixed(2));
+        if(!recA.anchors)recA.anchors={};
+        let sample={t:Number(a.toFixed(3)),x:Number(targetX.toFixed(2)),y:Number(targetY.toFixed(2)),dpx};
+        let rel=f.duration>0?m/f.duration:0;
+        if(!recA.anchors.head&&rel>=0.12)recA.anchors.head=sample;
+        if(!recA.anchors.mid&&rel>=0.50)recA.anchors.mid=sample;
+        if(rel>=0.78&&rel<=0.90)recA.anchors.tail=sample;
       }
     }
     let anchorRight=cx<targetX;
