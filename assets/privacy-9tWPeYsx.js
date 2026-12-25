@@ -1,0 +1,1 @@
+import{a as e}from"./geo-Btu6sMWK.js";function t(t,n){let r=t.lon.length,i=t.lat[0],a=t.lon[0],o=t.lat[r-1],s=t.lon[r-1];return n<=0?()=>!0:(t,r)=>e(i,a,r,t)>=n&&e(o,s,r,t)>=n}export{t};
