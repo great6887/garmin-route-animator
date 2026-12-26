@@ -405,7 +405,32 @@
     'h1{font-size:18px!important;font-weight:400!important}',
     'main .text-4xl{font-size:18px!important;font-weight:400!important}',
     'main .text-3xl{font-size:20px!important;font-weight:400!important}',
-    'main .text-2xl{font-size:18px!important;font-weight:400!important}'
+    'main .text-2xl{font-size:18px!important;font-weight:400!important}',
+    /* Step 2 stop page (2026-12-26: load stops here, not auto-preview) */
+    '#ux-step2{position:fixed;inset:0;z-index:9998;background:#fdfdfc;color:#2b2b28;overflow-y:auto;display:none;font-weight:300}',
+    '#ux-step2.show{display:block}',
+    '#ux-step2 .wrap{max-width:430px;margin:0 auto;padding:26px 28px 36px;display:flex;flex-direction:column;min-height:100%;box-sizing:border-box}',
+    '#ux-step2 .steps{display:flex;align-items:center;gap:6px;margin-bottom:30px}',
+    '#ux-step2 .steps .st{display:flex;align-items:center;gap:6px;font-size:11px;opacity:.42;white-space:nowrap}',
+    '#ux-step2 .steps .st .n{width:18px;height:18px;border-radius:50%;border:1px solid rgba(43,43,40,.35);display:flex;align-items:center;justify-content:center;font-size:10px}',
+    '#ux-step2 .steps .st.on{opacity:1;font-weight:500}',
+    '#ux-step2 .steps .st.on .n{background:#2b2b28;color:#fff;border-color:#2b2b28}',
+    '#ux-step2 .steps .st.done{opacity:.75}',
+    '#ux-step2 .steps .bar{flex:1;height:1px;background:rgba(43,43,40,.16);min-width:8px}',
+    '#ux-step2 .kicker{font-size:9px;letter-spacing:.24em;opacity:.5;font-weight:500}',
+    '#ux-step2 h1{margin:12px 0 6px;font-size:18px;font-weight:400;line-height:1.35;word-break:break-word}',
+    '#ux-step2 .date{font-size:11.5px;line-height:1.75;opacity:.65}',
+    '#ux-step2 .map{height:215px;border-radius:22px;position:relative;overflow:hidden;margin-top:24px;box-shadow:0 14px 32px rgba(60,80,65,.20);background:radial-gradient(130% 95% at 25% 0%,#d7e4d2,#a9c0a4 40%,#74917c 75%,#52705e 100%)}',
+    '#ux-step2 .map svg{position:absolute;inset:0;width:100%;height:100%}',
+    '#ux-step2 .hud{position:absolute;left:14px;right:14px;bottom:12px;color:#fff;font-size:10px;display:flex;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.45)}',
+    '#ux-step2 .stats{display:flex;justify-content:space-between;padding:22px 2px 0;font-variant-numeric:tabular-nums}',
+    '#ux-step2 .stats .s{text-align:left}',
+    '#ux-step2 .stats .v{font-size:15px;font-weight:400}',
+    '#ux-step2 .stats .l{font-size:10px;opacity:.55;margin-top:3px;letter-spacing:.06em}',
+    '#ux-step2 .spacer{flex:1;min-height:44px}',
+    '#ux-step2 .cta{background:#2b2b28;color:#fff;text-align:center;padding:14px;border-radius:999px;font-size:13px;font-weight:500;border:0;width:100%;cursor:pointer}',
+    '#ux-step2 .secondary{background:#fff;color:#2b2b28;text-align:center;padding:13px;border-radius:999px;font-size:13px;font-weight:400;border:1px solid rgba(43,43,40,.16);width:100%;cursor:pointer;margin-bottom:12px}',
+    '#ux-step2 .ghost{text-align:center;padding:12px;font-size:11.5px;opacity:.6;background:none;border:0;width:100%;cursor:pointer;color:#2b2b28}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
@@ -685,7 +710,9 @@
         showToast(t('已加入 ' + n + ' 張照片', 'Added ' + n + ' photo(s)'), false);
       }, 1800);
     } else {
+      resetStep2();
       pendingLoad = Date.now();
+      step2Pending = Date.now();
       showToast(t('解析檔案中…', 'Parsing file…'), true, true);
     }
   }, true);
@@ -693,7 +720,9 @@
     var b = e.target.closest && e.target.closest('button');
     if (!b) return;
     if (b.id === 'landing-sample' || b.id === 'landing-sample2') {
+      resetStep2();
       pendingLoad = Date.now();
+      step2Pending = Date.now();
       showToast(t('載入範例中…', 'Loading sample…'), true, true);
     }
     if (/Render video|Render poster|渲染影片|渲染海報|Retry video|Retry poster|重試影片|重試海報/.test(b.textContent || '')) {
@@ -716,12 +745,195 @@
       var m = txt.match(/[^\n]*(Unsupported[^\n]*|This doesn't look like[^\n]*|不支援[^\n]*|這看起來不像[^\n]*)/);
       if (m) {
         pendingLoad = 0;
+        step2Pending = 0;
         var msg = lang === 'zh' ? patternZh(m[0].trim()) : m[0].trim();
         if (!toastEl || !toastEl.classList.contains('show') ||
             toastEl.querySelector('.msg').textContent !== msg) {
           showToast(msg, false, true);
         }
       }
+    }
+  }
+
+  /* ---------- Step 2 stop page (load stops here; user taps Next) ---------- */
+  var step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '' };
+  var step2Pending = 0; // separate from pendingLoad (toast logic clears that on nav)
+  var step2El = null;
+  function appPath() {
+    return location.pathname.replace(/^\/garmin-route-animator/, '') || '/';
+  }
+  function navigateApp(path) {
+    var base = /^\/garmin-route-animator/.test(location.pathname) ? '/garmin-route-animator' : '';
+    history.pushState({}, '', base + path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+  function resetStep2() {
+    step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '' };
+    if (step2El) step2El.classList.remove('show');
+  }
+  function buildStep2() {
+    if (step2El) return;
+    step2El = document.createElement('div');
+    step2El.id = 'ux-step2';
+    step2El.setAttribute('data-ux', 'step2');
+    step2El.innerHTML =
+      '<div class="wrap">' +
+      '<div class="steps"></div>' +
+      '<div class="kicker"></div>' +
+      '<h1></h1><div class="date"></div>' +
+      '<div class="map"><svg viewBox="0 0 360 215" preserveAspectRatio="none">' +
+      '<path d="M40 188 C110 145 95 102 185 86 S305 44 328 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>' +
+      '<div class="hud"><span class="hud-l"></span><span class="hud-r"></span></div></div>' +
+      '<div class="stats"></div>' +
+      '<div class="spacer"></div>' +
+      '<button type="button" class="secondary" id="ux-s2-photos"></button>' +
+      '<button type="button" class="cta" id="ux-s2-next"></button>' +
+      '<button type="button" class="ghost" id="ux-s2-home"></button>' +
+      '<input type="file" id="ux-s2-file" accept="image/*,.heic,.heif" multiple hidden>' +
+      '</div>';
+    document.body.appendChild(step2El);
+    var fileInp = step2El.querySelector('#ux-s2-file');
+    step2El.querySelector('#ux-s2-photos').addEventListener('click', function () { fileInp.click(); });
+    fileInp.addEventListener('change', function () {
+      if (fileInp.files && fileInp.files.length) {
+        step2.photos = step2.photos.concat([].slice.call(fileInp.files));
+        step2.sig = '';
+        renderStep2();
+      }
+      fileInp.value = '';
+    });
+    step2El.querySelector('#ux-s2-next').addEventListener('click', function () {
+      step2El.classList.remove('show');
+      navigateApp('/flyover');
+      injectStep2Photos();
+    });
+    step2El.querySelector('#ux-s2-home').addEventListener('click', function () {
+      resetStep2();
+      navigateApp('/');
+    });
+  }
+  function scrapeStep2() {
+    var main = document.querySelector('main');
+    if (!main) return;
+    var txt = main.innerText || '';
+    var lines = txt.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    function afterLabel(labels) {
+      for (var i = 0; i < lines.length - 1; i++) {
+        if (labels.indexOf(lines[i]) !== -1) return lines[i + 1];
+      }
+      return '';
+    }
+    var h1 = main.querySelector('h1');
+    var name = h1 ? h1.innerText.trim() : '';
+    var dateLine = '';
+    for (var i = 0; i < lines.length; i++) {
+      if (/\d{4}/.test(lines[i]) && lines[i].indexOf('·') !== -1) { dateLine = lines[i]; break; }
+    }
+    var dist = afterLabel(['距離', 'Distance']);
+    var time = afterLabel(['移動時間', 'Moving time']);
+    var hr = afterLabel(['平均心率', 'Average heart rate', 'Avg heart rate', 'Heart rate']);
+    // Require a real activity header (date line + moving time): during lazy
+    // load the overview route briefly shows home marketing content whose
+    // sample card also contains a distance.
+    if (dist && /\d/.test(dist) && dateLine && time) {
+      // Overview may still be in mi before the auto-km switch lands.
+      var mi = dist.match(/^([\d.]+)\s*mi$/);
+      if (lang === 'zh' && mi) dist = (parseFloat(mi[1]) * 1.60934).toFixed(2) + 'km';
+      step2.data = { name: name, date: dateLine, dist: dist, time: time, hr: hr };
+    }
+  }
+  function renderStep2() {
+    buildStep2();
+    scrapeStep2();
+    var d = step2.data || {};
+    var sig = [lang, d.name, d.date, d.dist, d.time, d.hr, step2.photos.length].join('|');
+    if (sig === step2.sig) return;
+    step2.sig = sig;
+    var labels = lang === 'zh' ? ['首頁', '載入', '預覽', '匯出'] : ['Home', 'Load', 'Preview', 'Export'];
+    var stepsHtml = '';
+    labels.forEach(function (lb, i) {
+      var n = i + 1;
+      stepsHtml += '<span class="st' + (n === 2 ? ' on' : n < 2 ? ' done' : '') + '">' +
+        '<span class="n">' + (n < 2 ? '✓' : n) + '</span>' + lb + '</span>';
+      if (n < 4) stepsHtml += '<span class="bar"></span>';
+    });
+    step2El.querySelector('.steps').innerHTML = stepsHtml;
+    step2El.querySelector('.kicker').textContent = t('STEP 2 · 載入完成', 'STEP 2 · LOADED');
+    step2El.querySelector('h1').textContent = d.name || t('活動已載入', 'Activity loaded');
+    var date = (d.date || '');
+    if (lang === 'zh') {
+      date = date.replace(/Running/g, '跑步').replace(/Cycling/g, '騎行')
+        .replace(/Sample data/g, '範例資料').replace(/Hiking/g, '健行');
+    }
+    step2El.querySelector('.date').textContent = date;
+    step2El.querySelector('.hud-l').textContent = t('路線', 'Route');
+    step2El.querySelector('.hud-r').textContent = d.dist || '';
+    var stats = [];
+    if (d.dist) stats.push([d.dist, t('距離', 'DISTANCE')]);
+    if (d.time) stats.push([d.time, t('時間', 'TIME')]);
+    if (d.hr && /\d/.test(d.hr)) stats.push([d.hr.replace(/\s+/g, ''), t('平均心率', 'AVG HR')]);
+    step2El.querySelector('.stats').innerHTML = stats.map(function (s) {
+      return '<div class="s"><div class="v">' + s[0] + '</div><div class="l">' + s[1] + '</div></div>';
+    }).join('');
+    step2El.querySelector('#ux-s2-photos').textContent = step2.photos.length
+      ? t('加入照片（已選 ' + step2.photos.length + ' 張）', 'Add photos (' + step2.photos.length + ' selected)')
+      : t('加入照片', 'Add photos');
+    step2El.querySelector('#ux-s2-next').textContent = t('下一步：預覽', 'Next: Preview');
+    step2El.querySelector('#ux-s2-home').textContent = t('回首頁', 'Back home');
+  }
+  function injectStep2Photos() {
+    if (step2.injected >= step2.photos.length) return;
+    var tries = 0;
+    (function attempt() {
+      var inp = document.querySelector('input[type="file"][accept*="image"]:not(#ux-s2-file)');
+      if (inp) {
+        try {
+          var dt = new DataTransfer();
+          step2.photos.slice(step2.injected).forEach(function (f) { dt.items.add(f); });
+          inp.files = dt.files;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          step2.injected = step2.photos.length;
+          return;
+        } catch (e) { /* fall through to retry */ }
+      }
+      if (++tries < 24) setTimeout(attempt, 500);
+    })();
+  }
+  function watchStep2() {
+    var p = appPath();
+    if (step2Pending && Date.now() - step2Pending < 60000) {
+      if (p === '/flyover') {
+        // App auto-jumped to preview after load: stop at Step 2 instead.
+        pendingLoad = 0;
+        step2Pending = 0;
+        step2.active = true;
+        step2.data = null;
+        step2.sig = '';
+        hideToast();
+        navigateApp('/overview');
+        return;
+      }
+      if (p === '/library') {
+        // Zip/folder import lands in the library: open the newest activity,
+        // which routes to flyover and is then intercepted above.
+        if (!step2.zipClickAt) {
+          var btn = [].slice.call(document.querySelectorAll('main button')).filter(function (b) {
+            return /^\w{3}, \w{3} \d{1,2}, \d{4}$/.test((b.innerText || '').trim());
+          })[0];
+          if (btn) { step2.zipClickAt = Date.now(); btn.click(); }
+          else if (Date.now() - step2Pending > 10000) { step2Pending = 0; pendingLoad = 0; }
+        } else if (Date.now() - step2.zipClickAt > 10000) {
+          pendingLoad = 0; step2Pending = 0; step2.zipClickAt = 0;
+        }
+      }
+    }
+    if (step2.active && p === '/overview') {
+      buildStep2();
+      renderStep2();
+      step2El.classList.add('show');
+    } else if (step2El) {
+      step2El.classList.remove('show');
     }
   }
 
@@ -758,6 +970,7 @@
       observer.disconnect();
       try {
         renderLangBtn();
+        watchStep2();
         renderSteps();
         applyCollapse();
         document.querySelectorAll('.ux-toggle').forEach(function (b) { if (b._uxPaint) b._uxPaint(); });
@@ -784,7 +997,7 @@
     document.head.appendChild(style);
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
     refreshAll();
-    setInterval(function () { renderSteps(); renderProgress(); watchLoadState(); }, 700);
+    setInterval(function () { watchStep2(); renderSteps(); renderProgress(); watchLoadState(); }, 700);
     window.addEventListener('popstate', refreshAll);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
