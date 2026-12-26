@@ -276,8 +276,16 @@
   // handled by DICT entries above whose keys are the Chinese text.
   var originals = new WeakMap();
   function translateNode(node) {
-    var orig = originals.get(node);
-    if (orig === undefined) { orig = node.nodeValue; originals.set(node, orig); }
+    // React reuses text nodes for live values (playback clock, frame counts).
+    // If the current value is not what we last wrote, the app updated it:
+    // treat the new value as the original instead of writing the stale
+    // cached text back (that froze the preview clock at 0:01).
+    var rec = originals.get(node);
+    if (!rec || (node.nodeValue !== rec.out && node.nodeValue !== rec.orig)) {
+      rec = { orig: node.nodeValue, out: node.nodeValue };
+      originals.set(node, rec);
+    }
+    var orig = rec.orig;
     var key = orig.trim();
     if (!key) return;
     var out = orig;
@@ -287,6 +295,7 @@
     } else if (EN_DICT[key]) {
       out = orig.replace(key, EN_DICT[key]);
     }
+    rec.out = out;
     if (node.nodeValue !== out) node.nodeValue = out;
   }
   function patternZh(s) {
@@ -401,7 +410,7 @@
     '#ux-progress .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:9px}',
     '#ux-progress .pct{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}',
     '#ux-progress .track{height:6px;border-radius:3px;background:rgba(43,43,40,.12);overflow:hidden}',
-    '#ux-progress .fill{height:100%;width:0%;background:#2b2b28;border-radius:3px;transition:width .3s ease}',
+    '#ux-progress .fill{height:100%;width:0%;background:#2b2b28;border-radius:3px;transition:width .08s linear}',
     '#ux-progress .sub{font-size:11px;opacity:.62;margin-top:8px;font-variant-numeric:tabular-nums}',
     '#ux-tileprog{position:fixed;left:14px;right:14px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:10001;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border:1px solid rgba(43,43,40,.12);border-radius:18px;padding:14px 16px;box-shadow:0 12px 32px rgba(60,80,65,.22);display:none;pointer-events:none;color:#2b2b28;font-weight:300}',
     '#ux-tileprog.show{display:block}',
@@ -448,7 +457,16 @@
     '#ux-step2 .spacer{flex:1;min-height:44px}',
     '#ux-step2 .cta{background:#2b2b28;color:#fff;text-align:center;padding:14px;border-radius:999px;font-size:13px;font-weight:500;border:0;width:100%;cursor:pointer}',
     '#ux-step2 .secondary{background:#fff;color:#2b2b28;text-align:center;padding:13px;border-radius:999px;font-size:13px;font-weight:400;border:1px solid rgba(43,43,40,.16);width:100%;cursor:pointer;margin-bottom:12px}',
-    '#ux-step2 .ghost{text-align:center;padding:12px;font-size:11.5px;opacity:.6;background:none;border:0;width:100%;cursor:pointer;color:#2b2b28}'
+    '#ux-step2 .ghost{text-align:center;padding:12px;font-size:11.5px;opacity:.6;background:none;border:0;width:100%;cursor:pointer;color:#2b2b28}',
+    /* Settings confirm bar (2026-12-26: changes stage until confirmed) */
+    '#ux-confirm{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10002;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border:1px solid rgba(43,43,40,.14);border-radius:18px;padding:14px 16px;box-shadow:0 12px 32px rgba(60,80,65,.25);display:none;color:#2b2b28;font-weight:300}',
+    '#ux-confirm.show{display:block}',
+    '#ux-confirm .msg{font-size:12.5px;line-height:1.6;margin-bottom:12px}',
+    '#ux-confirm .btns{display:flex;gap:10px}',
+    '#ux-confirm .cancel{flex:1;background:#fff;color:#2b2b28;border:1px solid rgba(43,43,40,.18);padding:12px;border-radius:999px;font-size:13px;cursor:pointer}',
+    '#ux-confirm .apply{flex:2;background:#2b2b28;color:#fff;border:0;padding:12px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer}',
+    '.ux-pending{outline:2px solid #2b2b28!important;outline-offset:2px;position:relative}',
+    '.ux-pending::after{content:"●";position:absolute;top:2px;right:6px;font-size:9px;color:#2b2b28}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
@@ -633,6 +651,136 @@
     }
   }
 
+  /* ---------- Settings confirm (2026-12-26) ----------
+     Step 3 setting changes stage instead of applying immediately, so the
+     preview does not reload on every tap. Confirm replays the staged
+     interactions; cancel discards them. */
+  var pendingSettings = []; // {kind:'button'|'check'|'value', el, value}
+  var applyingSettings = false;
+  var confirmEl = null;
+  function settingsGrid() {
+    return document.querySelector('[data-ux-collapse="flyover"]');
+  }
+  function renderConfirmBar() {
+    if (!confirmEl) {
+      confirmEl = document.createElement('div');
+      confirmEl.id = 'ux-confirm';
+      confirmEl.setAttribute('data-ux', 'confirm');
+      confirmEl.innerHTML = '<div class="msg"></div><div class="btns">' +
+        '<button type="button" class="cancel"></button>' +
+        '<button type="button" class="apply"></button></div>';
+      confirmEl.querySelector('.cancel').addEventListener('click', cancelSettings);
+      confirmEl.querySelector('.apply').addEventListener('click', applySettings);
+      document.body.appendChild(confirmEl);
+    }
+    var n = pendingSettings.length;
+    if (!n || appPath() !== '/flyover') { confirmEl.classList.remove('show'); return; }
+    confirmEl.querySelector('.msg').textContent = t(
+      '已變更 ' + n + ' 項設定，確認後才會套用到預覽。',
+      n + ' setting change(s) staged. Confirm to apply to the preview.');
+    confirmEl.querySelector('.cancel').textContent = t('取消', 'Cancel');
+    confirmEl.querySelector('.apply').textContent = t('確認套用', 'Apply');
+    confirmEl.classList.add('show');
+  }
+  function clearPendingMarks() {
+    document.querySelectorAll('.ux-pending').forEach(function (el) {
+      el.classList.remove('ux-pending');
+    });
+  }
+  function cancelSettings() {
+    pendingSettings = [];
+    clearPendingMarks();
+    renderConfirmBar();
+    showToast(t('已取消設定變更', 'Setting changes discarded'), false);
+  }
+  function setNativeValue(el, value) {
+    var proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    var setter = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (setter && setter.set) setter.set.call(el, value); else el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function applySettings() {
+    var items = pendingSettings.slice();
+    pendingSettings = [];
+    clearPendingMarks();
+    renderConfirmBar();
+    applyingSettings = true;
+    var i = 0;
+    (function next() {
+      if (i >= items.length) {
+        applyingSettings = false;
+        showToast(t('設定已套用到預覽', 'Settings applied to preview'), false);
+        return;
+      }
+      var it = items[i++];
+      try {
+        if (it.kind === 'button') it.el.click();
+        else if (it.kind === 'check') { if (it.el.checked !== it.value) it.el.click(); }
+        else if (it.kind === 'value') setNativeValue(it.el, it.value);
+      } catch (e) {}
+      setTimeout(next, 180);
+    })();
+  }
+  function stageSetting(kind, el, value) {
+    // One pending entry per control group element; last tap wins per element,
+    // but different buttons in a segmented group each stage (replayed in order).
+    pendingSettings = pendingSettings.filter(function (p) { return p.el !== el; });
+    pendingSettings.push({ kind: kind, el: el, value: value });
+    clearPendingMarks();
+    pendingSettings.forEach(function (p) {
+      var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
+      if (mark && mark.classList) mark.classList.add('ux-pending');
+    });
+    renderConfirmBar();
+  }
+  document.addEventListener('click', function (e) {
+    if (applyingSettings) return;
+    var grid = settingsGrid();
+    if (!grid || appPath() !== '/flyover') return;
+    var el = e.target.closest && e.target.closest('button, input, select, label');
+    if (!el || !grid.contains(el) || el.closest('[data-ux]')) return;
+    var input = el.tagName === 'INPUT' ? el :
+      (el.tagName === 'LABEL' ? el.querySelector('input') : null);
+    if (input && (input.type === 'checkbox' || input.type === 'radio')) {
+      e.preventDefault(); e.stopPropagation();
+      stageSetting('check', input, !input.checked);
+      return;
+    }
+    if (el.tagName === 'BUTTON') {
+      e.preventDefault(); e.stopPropagation();
+      stageSetting('button', el, null);
+    }
+  }, true);
+  // Range/select: remember the value before interaction, revert on change
+  // and stage the new value until confirmed.
+  var preEditValues = new WeakMap();
+  ['pointerdown', 'focusin'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var el = e.target;
+      if (el && (el.tagName === 'SELECT' ||
+          (el.tagName === 'INPUT' && (el.type === 'range' || el.type === 'number' || el.type === 'text')))) {
+        if (!preEditValues.has(el)) preEditValues.set(el, el.value);
+      }
+    }, true);
+  });
+  document.addEventListener('change', function (e) {
+    if (applyingSettings) return;
+    var grid = settingsGrid();
+    var el = e.target;
+    if (!grid || !el || !grid.contains(el)) return;
+    if (el.tagName === 'SELECT' ||
+        (el.tagName === 'INPUT' && (el.type === 'range' || el.type === 'number' || el.type === 'text'))) {
+      var newValue = el.value;
+      var oldValue = preEditValues.get(el);
+      if (oldValue === undefined || oldValue === newValue) return;
+      e.stopPropagation();
+      setNativeValue(el, oldValue);
+      preEditValues.set(el, oldValue);
+      stageSetting('value', el, newValue);
+    }
+  }, true);
+
   /* ---------- Step 3 tile-loading progress (2026-12-26) ----------
      Tile loads surface in Performance resource entries even from MapLibre
      workers, so count them; the app's own "Loading terrain and imagery…"
@@ -793,8 +941,14 @@
     var frameText = '';
     if (bar) {
       var host = bar.parentElement;
-      var m = host && (host.innerText || '').match(/(Frame \d+ of \d+|第 \d+ \/ \d+ 幀)[^\n]*/);
-      if (m) frameText = m[0];
+      var m = host && (host.innerText || '').match(/(Frame (\d+) of (\d+)|第 (\d+) \/ (\d+) 幀)[^\n]*/);
+      if (m) {
+        frameText = m[0];
+        // Derive pct from the frame counter so it tracks rendering exactly,
+        // instead of the app's rounded aria-valuenow.
+        var cur = Number(m[2] || m[4]), tot = Number(m[3] || m[5]);
+        if (tot > 0) pct = Math.min(100, Math.round(cur / tot * 1000) / 10);
+      }
       var stage = host && (host.innerText || '').match(/(Loading map tiles|Rendering frames|Drawing poster|載入地圖圖磚|渲染幀|繪製海報)/);
       progEl.querySelector('.lbl').textContent = stage ? stage[0] : t('渲染中', 'Rendering');
     } else {
@@ -1318,6 +1472,7 @@
         }
         renderProgress();
         renderTileProgress();
+        renderConfirmBar();
       } catch (e) { /* enhance layer must never break the app */ }
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
@@ -1331,7 +1486,8 @@
     document.head.appendChild(style);
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
     refreshAll();
-    setInterval(function () { watchStep2(); renderSteps(); renderProgress(); watchLoadState(); }, 700);
+    setInterval(function () { watchStep2(); renderSteps(); watchLoadState(); }, 700);
+    setInterval(function () { try { renderProgress(); } catch (e) {} }, 100);
     setInterval(function () { try { renderTileProgress(); } catch (e) {} }, 250);
     window.addEventListener('popstate', refreshAll);
   }
