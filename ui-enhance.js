@@ -487,10 +487,6 @@
     '#ux-step2 .seg-color input[type=color]::-webkit-color-swatch-wrapper{padding:2px}',
     '#ux-step2 .seg-color input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}',
     '#ux-step2 .m-note{font-size:11px;line-height:1.7;opacity:.58;margin-top:18px}',
-    '#ux-seg-chip{position:fixed;left:12px;top:calc(148px + env(safe-area-inset-top));z-index:10001;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.68);backdrop-filter:blur(8px);border:1px solid rgba(43,43,40,.08);border-radius:999px;padding:4px 10px 4px 7px;font-size:11px;color:#2b2b28;box-shadow:0 4px 14px rgba(60,80,65,.12);pointer-events:none;max-width:min(62vw,300px);font-weight:300;opacity:0;transition:opacity .45s ease}',
-    '#ux-seg-chip.show{opacity:1}',
-    '#ux-seg-chip .dot{width:8px;height:8px;border-radius:50%;flex:none}',
-    '#ux-seg-chip span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#ux-seg-card{position:fixed;left:50%;top:calc(152px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-6px);z-index:10001;width:min(330px,calc(100vw - 44px));background:rgba(16,20,26,.94);color:#fff;border-radius:18px;padding:16px 20px 15px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .35s ease,transform .35s ease;font-weight:300}',
     '#ux-seg-card.show{opacity:1;transform:translateX(-50%) translateY(0)}',
     '#ux-seg-card .bar{height:4px;border-radius:2px;margin:0 auto 12px;width:56px}',
@@ -838,8 +834,9 @@
   /* ---------- Smooth scrubbing (2026-12-26) ----------
      Raw range input fires far faster than the camera/tile pipeline can
      settle, so seeks queue up and land out of order -> visible jitter.
-     Coalesce scrub input through rAF and ease the dispatched position
-     toward the finger target; final change snaps to the exact value. */
+     Coalesce scrub input through rAF and dispatch the exact finger
+     position (v17: easing made the preview keep running after the
+     finger stopped); final change snaps to the exact value. */
   var scrub = { el: null, target: null, current: null, raf: 0, lastTs: 0, dispatching: false };
   function scrubDispatch(el, value) {
     scrub.dispatching = true;
@@ -862,9 +859,9 @@
       scrub.target = null;
       return;
     }
-    // frame-rate independent easing (~90ms time constant)
-    var k = 1 - Math.exp(-dt / 90);
-    scrub.current += diff * k;
+    // Direct positioning (v17): no easing chase -- the preview must sit
+    // exactly at the finger position, not keep running toward it.
+    scrub.current = scrub.target;
     scrubDispatch(scrub.el, scrub.current);
     scrub.raf = requestAnimationFrame(scrubTick);
   }
@@ -889,7 +886,7 @@
     // keep thumb/app on the smoothed position, not the raw finger value,
     // otherwise the value oscillates between finger and dispatched seek
     var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-    if (setter && setter.set) setter.set.call(el, String(scrub.current));
+    if (setter && setter.set) setter.set.call(el, String(v));
     if (!scrub.raf) { scrub.lastTs = 0; scrub.raf = requestAnimationFrame(scrubTick); }
   }, true);
   document.addEventListener('change', function (e) {
@@ -1762,9 +1759,7 @@
       manualOrder: false, dirty: false, feeding: false, awaitFlyover: false, awaitSince: 0,
       overviewAt: 0, overlayIdx: -1, cardIdx: -1, cardUntil: 0,
       boundaries: [], totalWeight: 0, shifted: false };
-    var chip = document.getElementById('ux-seg-chip');
     var card = document.getElementById('ux-seg-card');
-    if (chip) chip.classList.remove('show');
     if (card) card.classList.remove('show');
     publishMulti();
   }
@@ -2447,19 +2442,13 @@
     return idx;
   }
   function renderSegOverlay() {
-    var chip = document.getElementById('ux-seg-chip');
     var card = document.getElementById('ux-seg-card');
     var on = multi.active && multi.segments.length > 1 && appPath() === '/flyover';
     if (!on) {
-      if (chip) chip.classList.remove('show');
       if (card) card.classList.remove('show');
       return;
     }
-    if (!chip) {
-      chip = document.createElement('div');
-      chip.id = 'ux-seg-chip';
-      chip.setAttribute('data-ux', 'seg-chip');
-      document.body.appendChild(chip);
+    if (!card) {
       card = document.createElement('div');
       card.id = 'ux-seg-card';
       card.setAttribute('data-ux', 'seg-card');
@@ -2467,7 +2456,7 @@
       document.body.appendChild(card);
     }
     var idx = segIndexAtPlayback();
-    if (idx < 0) { chip.classList.remove('show'); return; }
+    if (idx < 0) { card.classList.remove('show'); return; }
     var seg = multi.segments[idx];
     if (idx !== multi.overlayIdx) {
       multi.overlayIdx = idx;
@@ -2475,13 +2464,7 @@
       multi.cardUntil = Date.now() + 2800;
       publishMulti();
     }
-    chip.innerHTML = '<span class="dot" style="background:' + seg.color + '"></span>' +
-      '<span>' + escHtml(t('第 ' + (idx + 1) + '/' + multi.segments.length + ' 段 · ',
-        'Part ' + (idx + 1) + '/' + multi.segments.length + ' · ') + seg.name) + '</span>';
-    // Small corner chip only around the segment switch, then fade out
-    // so playback is never blocked (user feedback v16).
-    if (Date.now() < multi.cardUntil + 1200) chip.classList.add('show');
-    else chip.classList.remove('show');
+    // Segment chip removed (v17 user feedback); transition card only.
     if (Date.now() < multi.cardUntil && multi.cardIdx === idx) {
       card.innerHTML = '<div class="bar" style="background:' + seg.color + '"></div>' +
         '<div class="eyebrow">' + escHtml(t(
