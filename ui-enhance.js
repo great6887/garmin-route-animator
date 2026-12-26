@@ -492,7 +492,28 @@
     '#ux-seg-card .bar{height:4px;border-radius:2px;margin:0 auto 12px;width:56px}',
     '#ux-seg-card .eyebrow{font-size:10px;letter-spacing:.18em;opacity:.72;font-weight:500}',
     '#ux-seg-card .title{font-size:17px;font-weight:500;line-height:1.35;margin-top:6px;word-break:break-word}',
-    '#ux-seg-card .sub{font-size:11.5px;opacity:.75;margin-top:6px;font-variant-numeric:tabular-nums}'
+    '#ux-seg-card .sub{font-size:11.5px;opacity:.75;margin-top:6px;font-variant-numeric:tabular-nums}',
+    /* Settings menu redesign (?v=18): light, fine type, even grid */
+    '[data-ux-collapse] section,main fieldset{background:#fff!important;border:1px solid rgba(43,43,40,.09)!important;border-radius:20px!important;padding:20px!important;box-shadow:0 8px 24px rgba(60,80,65,.07)}',
+    '[data-ux-collapse] section h2,main fieldset legend{font-size:13px!important;font-weight:500!important;letter-spacing:.08em;color:#2b2b28;margin:0 0 4px}',
+    '[data-ux-collapse] .text-label{font-size:11px!important;font-weight:500!important;letter-spacing:.10em;color:rgba(43,43,40,.55)!important;margin-top:14px}',
+    '[data-ux-collapse] section>div,main fieldset>div{row-gap:6px!important}',
+    /* thumbnail option groups: even 3-column grid */
+    '[data-ux-collapse] [role="group"]:has(>button.ux-has-thumb),main fieldset [role="group"]:has(>button.ux-has-thumb){display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}',
+    'button.ux-has-thumb{width:auto!important;min-height:0!important;padding:8px 6px 7px!important;border-radius:14px!important;background:#fdfdfc!important;border:1px solid rgba(43,43,40,.12)!important;color:#2b2b28!important;font-weight:400!important}',
+    'button.ux-has-thumb .ux-thumb{width:100%!important;height:42px!important;border-radius:9px;margin:0 0 6px!important}',
+    'button.ux-has-thumb[aria-pressed="true"]{background:#f0f0ed!important;border:2px solid #2b2b28!important;padding:7px 5px 6px!important;font-weight:500!important}',
+    /* pill option groups: segmented, even */
+    '[data-ux-collapse] [role="group"]:not(:has(>button.ux-has-thumb)),main fieldset [role="group"]:not(:has(>button.ux-has-thumb)){display:flex!important;flex-wrap:wrap;gap:6px;width:100%}',
+    '[data-ux-collapse] [role="group"]>button:not(.ux-has-thumb),main fieldset [role="group"]>button:not(.ux-has-thumb){flex:1 1 auto;min-height:36px!important;padding:8px 10px!important;border-radius:999px!important;background:#f4f4f2!important;border:1px solid transparent!important;color:rgba(43,43,40,.72)!important;font-size:12px!important;font-weight:400!important;white-space:nowrap}',
+    '[data-ux-collapse] [role="group"]>button:not(.ux-has-thumb)[aria-pressed="true"],main fieldset [role="group"]>button:not(.ux-has-thumb)[aria-pressed="true"]{background:#2b2b28!important;color:#fff!important;font-weight:500!important}',
+    '[data-ux-collapse] [role="group"]>button:disabled,main fieldset [role="group"]>button:disabled{opacity:.35!important}',
+    /* colour swatches stay circles, even row */
+    '[data-ux-collapse] button[aria-label][style*="background"]{flex:none!important}',
+    '[data-ux-collapse] input[type="range"],main fieldset input[type="range"]{width:100%;accent-color:#2b2b28}',
+    '[data-ux-collapse] p,main fieldset p{font-size:11px!important;line-height:1.65!important;color:rgba(43,43,40,.58)!important}',
+    '[data-ux-collapse] [role="group"],main fieldset [role="group"]{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important}',
+    '[data-ux-collapse] [role="group"]>button:not(.ux-has-thumb),main fieldset [role="group"]>button:not(.ux-has-thumb){flex:1 1 21%}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
