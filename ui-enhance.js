@@ -376,7 +376,7 @@
   var css = [
     '[data-ux]{font-family:-apple-system,system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}',
     '#ux-lang{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10002;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid rgba(43,43,40,.14);color:#2b2b28;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:500;box-shadow:0 6px 20px rgba(60,80,65,.16);cursor:pointer}',
-    '#ux-steps{position:sticky;top:0;z-index:29;background:rgba(253,253,252,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(43,43,40,.08)}',
+    '#ux-steps{position:relative;z-index:1;background:rgba(253,253,252,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(43,43,40,.08)}',
     '#ux-steps .in{max-width:430px;margin:0 auto;padding:10px 28px;display:flex;align-items:center;gap:6px}',
     '#ux-steps .st{display:flex;align-items:center;gap:6px;font-size:11px;color:#2b2b28;opacity:.42;white-space:nowrap}',
     '#ux-steps .st .n{width:18px;height:18px;border-radius:50%;border:1px solid rgba(43,43,40,.35);display:flex;align-items:center;justify-content:center;font-size:10px}',
@@ -686,8 +686,8 @@
       if (!appError) tileState.sawNoError = true;
       var c0 = tileCount();
       if (c0 > tileState.lastCount) { tileState.lastCount = c0; tileState.lastCountAt = now; }
-      if ((appError && tileState.sawNoError) || now - tileState.since > 30000 ||
-          (appError && now - tileState.lastCountAt > 8000 && now - tileState.since > 8000)) {
+      if ((appError && tileState.sawNoError) ||
+          (now - tileState.lastCountAt > 60000 && now - tileState.since > 60000)) {
         tileState.phase = 'error';
       }
     }
