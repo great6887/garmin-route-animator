@@ -65,7 +65,7 @@ h2{font-size:17px!important}
   <div class="wrap">
     <div class="step">路線動畫</div>
     <h1>路線，變成影片。</h1>
-    <div class="sub">上傳 .fit / .gpx，自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。</div>
+    <div class="sub">上傳 .fit / .gpx（可多選，合併多段路線），自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。</div>
     <button class="card" id="landing-sample" aria-label="看範例效果">
       <video id="landing-video" muted loop playsinline autoplay preload="auto" aria-label="範例飛越影片"></video>
       <span class="badge">範例影片</span>
@@ -91,7 +91,7 @@ h2{font-size:17px!important}
     if(b){b.click();return true;}return false;
   }
   document.getElementById('landing-choose').addEventListener('click',function(){
-    if(!clickApp(/Choose file|選擇檔案/i)){var i=document.querySelector('input[type=file]');if(i)i.click();}
+    if(!clickApp(/Choose file|選擇檔案/i)){var i=document.querySelector('input[type=file]:not(#ux-s2-file):not(#ux-m-file)');if(i)i.click();}
   });
   function sample(){ if(clickApp(/sample flyover|範例飛越/i)){landing.classList.remove('show');} }
   document.getElementById('landing-sample').addEventListener('click',sample);

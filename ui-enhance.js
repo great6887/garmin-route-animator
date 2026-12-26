@@ -267,7 +267,7 @@
   var EN_DICT = {
     '路線，變成影片。': 'Your route, as a video.',
     '路線動畫': 'ROUTE ANIMATOR',
-    '上傳 .fit / .gpx，自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。': 'Upload a .fit / .gpx and get a 3D flyover video automatically. Files stay on your phone.',
+    '上傳 .fit / .gpx（可多選，合併多段路線），自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。': 'Upload .fit / .gpx files (pick several to merge routes) and get a 3D flyover video. Files stay on your phone.',
     '範例效果': 'Sample', '點此看範例飛越': 'Tap to watch the sample',
     '選擇檔案': 'Choose file', '先看範例路線': 'Watch the sample route',
     '範例影片': 'Sample video'
@@ -434,7 +434,7 @@
     'main .text-3xl{font-size:20px!important;font-weight:400!important}',
     'main .text-2xl{font-size:18px!important;font-weight:400!important}',
     /* Step 2 stop page (2026-12-26: load stops here, not auto-preview) */
-    '#ux-step2{position:fixed;inset:0;z-index:9998;background:#fdfdfc;color:#2b2b28;overflow-y:auto;display:none;font-weight:300}',
+    '#ux-step2{position:fixed;inset:0;z-index:10000;background:#fdfdfc;color:#2b2b28;overflow-y:auto;display:none;font-weight:300}',
     '#ux-step2.show{display:block}',
     '#ux-step2 .wrap{max-width:430px;margin:0 auto;padding:26px 28px 36px;display:flex;flex-direction:column;min-height:100%;box-sizing:border-box}',
     '#ux-step2 .steps{display:flex;align-items:center;gap:6px;margin-bottom:30px}',
@@ -467,7 +467,36 @@
     '#ux-confirm .apply{flex:2;background:#2b2b28;color:#fff;border:0;padding:12px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer}',
     '.ux-pending{outline:2px solid #2b2b28!important;outline-offset:2px;position:relative}',
     '.ux-pending::after{content:"●";position:absolute;top:2px;right:6px;font-size:9px;color:#2b2b28}',
-    'input[aria-label="Playback position"]{touch-action:none}'
+    'input[aria-label="Playback position"]{touch-action:none}',
+    /* Multi-route merge (?v=15) */
+    '#ux-step2 .seg-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}',
+    '#ux-step2 .seg{display:flex;gap:12px;background:#fff;border:1px solid rgba(43,43,40,.10);border-radius:18px;padding:12px}',
+    '#ux-step2 .seg-thumb{width:72px;height:48px;border-radius:10px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(43,43,40,.08)}',
+    '#ux-step2 .seg-thumb svg{display:block;width:100%;height:100%}',
+    '#ux-step2 .seg-main{flex:1;min-width:0}',
+    '#ux-step2 .seg-top{display:flex;align-items:center;gap:8px}',
+    '#ux-step2 .seg-idx{width:20px;height:20px;border-radius:50%;color:#fff;font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex:none}',
+    '#ux-step2 .seg-label{flex:1;min-width:0;font-size:13.5px;font-weight:400;color:#2b2b28;background:transparent;border:0;border-bottom:1px dashed rgba(43,43,40,.30);padding:2px 0 4px;outline:none;font-family:inherit}',
+    '#ux-step2 .seg-label:focus{border-bottom:1px solid #2b2b28}',
+    '#ux-step2 .seg-meta{font-size:11px;opacity:.62;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.6}',
+    '#ux-step2 .seg-actions{display:flex;align-items:center;gap:8px;margin-top:10px}',
+    '#ux-step2 .seg-actions button{background:#fff;border:1px solid rgba(43,43,40,.16);color:#2b2b28;border-radius:999px;min-width:38px;height:34px;padding:0 12px;font-size:12.5px;cursor:pointer;font-family:inherit}',
+    '#ux-step2 .seg-actions button:disabled{opacity:.32;cursor:default}',
+    '#ux-step2 .seg-color{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;margin-right:auto}',
+    '#ux-step2 .seg-color input[type=color]{width:34px;height:34px;border:1px solid rgba(43,43,40,.16);border-radius:50%;padding:0;background:#fff;cursor:pointer;-webkit-appearance:none;appearance:none}',
+    '#ux-step2 .seg-color input[type=color]::-webkit-color-swatch-wrapper{padding:2px}',
+    '#ux-step2 .seg-color input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}',
+    '#ux-step2 .m-note{font-size:11px;line-height:1.7;opacity:.58;margin-top:18px}',
+    '#ux-seg-chip{position:fixed;left:14px;top:calc(262px + env(safe-area-inset-top));z-index:10001;display:none;align-items:center;gap:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border:1px solid rgba(43,43,40,.12);border-radius:999px;padding:8px 14px 8px 10px;font-size:12px;color:#2b2b28;box-shadow:0 8px 24px rgba(60,80,65,.18);pointer-events:none;max-width:calc(100vw - 28px);font-weight:300}',
+    '#ux-seg-chip.show{display:flex}',
+    '#ux-seg-chip .dot{width:12px;height:12px;border-radius:50%;flex:none}',
+    '#ux-seg-chip span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#ux-seg-card{position:fixed;left:50%;top:calc(152px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-6px);z-index:10001;width:min(330px,calc(100vw - 44px));background:rgba(16,20,26,.94);color:#fff;border-radius:18px;padding:16px 20px 15px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .35s ease,transform .35s ease;font-weight:300}',
+    '#ux-seg-card.show{opacity:1;transform:translateX(-50%) translateY(0)}',
+    '#ux-seg-card .bar{height:4px;border-radius:2px;margin:0 auto 12px;width:56px}',
+    '#ux-seg-card .eyebrow{font-size:10px;letter-spacing:.18em;opacity:.72;font-weight:500}',
+    '#ux-seg-card .title{font-size:17px;font-weight:500;line-height:1.35;margin-top:6px;word-break:break-word}',
+    '#ux-seg-card .sub{font-size:11.5px;opacity:.75;margin-top:6px;font-variant-numeric:tabular-nums}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
@@ -1085,18 +1114,29 @@
   document.addEventListener('change', function (e) {
     var inp = e.target;
     if (!inp || inp.type !== 'file' || !inp.files || !inp.files.length) return;
+    if (multi.feeding) { multi.feeding = false; return; } // our synthetic feed
+    if (inp.closest && inp.closest('[data-ux]')) return; // our own inputs
     if (/image|heic|heif/.test(inp.accept || '')) {
       var n = inp.files.length;
       showToast(t('照片加入中…', 'Adding photos…'), true);
       setTimeout(function () {
         showToast(t('已加入 ' + n + ' 張照片', 'Added ' + n + ' photo(s)'), false);
       }, 1800);
-    } else {
+    } else if (inp.hasAttribute('webkitdirectory') || appPath() === '/library') {
+      // Folder / library import stays the app's own flow.
       resetStep2();
       pendingLoad = Date.now();
       step2Pending = Date.now();
       captureRouteFromFile(inp.files[0]);
       showToast(t('解析檔案中…', 'Parsing file…'), true, true);
+    } else {
+      // Route files: parse in the enhance layer first so multi-segment
+      // picks can stop in Step 2; single routes are fed back to the app
+      // unchanged (see handlePickedFiles).
+      e.stopPropagation();
+      e.preventDefault();
+      handlePickedFiles([].slice.call(inp.files));
+      try { inp.value = ''; } catch (err) {}
     }
   }, true);
   document.addEventListener('click', function (e) {
@@ -1109,6 +1149,14 @@
       loadSampleText().then(function (text) {
         var pts = parseXmlRoute(text);
         if (pts.length > 1) { step2.route = downsample(pts, 700); step2.sig = ''; }
+        var segs = parseTcxSegments(text, 'Reservoir Loop.tcx');
+        if (segs.length) {
+          segs[0].name = t('水庫環線', 'Reservoir Loop');
+          assignColors(segs);
+          multi.segments = segs;
+          refreshMultiMeta();
+          step2.sig = '';
+        }
       }).catch(function () {});
       showToast(t('載入範例中…', 'Loading sample…'), true, true);
     }
@@ -1157,6 +1205,7 @@
   function resetStep2() {
     step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '', route: null, customName: '' };
     if (step2El) step2El.classList.remove('show');
+    resetMulti();
   }
 
   /* ---------- real route shape for Step 2 (parse the picked file) ---------- */
@@ -1325,11 +1374,15 @@
       '<div class="map"><div class="route-host"></div>' +
       '<div class="hud"><span class="hud-l"></span><span class="hud-r"></span></div></div>' +
       '<div class="stats"></div>' +
+      '<div class="seg-list" id="ux-m-list"></div>' +
+      '<div class="m-note" id="ux-m-note"></div>' +
       '<div class="spacer"></div>' +
+      '<button type="button" class="secondary" id="ux-m-add"></button>' +
       '<button type="button" class="secondary" id="ux-s2-photos"></button>' +
       '<button type="button" class="cta" id="ux-s2-next"></button>' +
       '<button type="button" class="ghost" id="ux-s2-home"></button>' +
       '<input type="file" id="ux-s2-file" accept="image/*,.heic,.heif" multiple hidden>' +
+      '<input type="file" id="ux-m-file" accept=".fit,.gpx,.tcx,.zip,.gz,image/*,.heic,.heif" multiple hidden>' +
       '</div>';
     document.body.appendChild(step2El);
     var fileInp = step2El.querySelector('#ux-s2-file');
@@ -1343,8 +1396,79 @@
       fileInp.value = '';
     });
     var nameInp = step2El.querySelector('#ux-s2-name');
-    nameInp.addEventListener('input', function () { step2.customName = nameInp.value; });
+    nameInp.addEventListener('input', function () {
+      step2.customName = nameInp.value;
+      if (multi.active) { multi.mergedName = nameInp.value; multi.nameEdited = true; publishMulti(); }
+    });
+    var mFileInp = step2El.querySelector('#ux-m-file');
+    step2El.querySelector('#ux-m-add').addEventListener('click', function () { mFileInp.click(); });
+    mFileInp.addEventListener('change', function () {
+      if (mFileInp.files && mFileInp.files.length) {
+        handlePickedFiles([].slice.call(mFileInp.files));
+      }
+      mFileInp.value = '';
+    });
+    var segList = step2El.querySelector('#ux-m-list');
+    segList.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('button[data-act]');
+      if (!btn || btn.disabled) return;
+      var row = btn.closest('.seg');
+      var idx = multi.segments.findIndex(function (s) {
+        return String(s.id) === row.getAttribute('data-seg-id');
+      });
+      if (idx < 0) return;
+      var act = btn.getAttribute('data-act');
+      if (act === 'del') {
+        multi.segments.splice(idx, 1);
+        multi.dirty = true;
+        if (multi.segments.length === 1) step2.customName = multi.mergedName;
+      }
+      else if (act === 'up' && idx > 0) {
+        var tmp = multi.segments[idx - 1];
+        multi.segments[idx - 1] = multi.segments[idx];
+        multi.segments[idx] = tmp;
+        multi.manualOrder = true;
+      } else if (act === 'down' && idx < multi.segments.length - 1) {
+        var tmp2 = multi.segments[idx + 1];
+        multi.segments[idx + 1] = multi.segments[idx];
+        multi.segments[idx] = tmp2;
+        multi.manualOrder = true;
+      } else return;
+      multi.active = multi.segments.length > 1;
+      refreshMultiMeta();
+      step2.sig = '';
+      renderStep2();
+    });
+    segList.addEventListener('input', function (e) {
+      var row = e.target.closest && e.target.closest('.seg');
+      if (!row) return;
+      var seg = multi.segments.filter(function (s) {
+        return String(s.id) === row.getAttribute('data-seg-id');
+      })[0];
+      if (!seg) return;
+      if (e.target.classList.contains('seg-label')) {
+        seg.name = e.target.value;
+        publishMulti();
+      }
+    });
+    segList.addEventListener('change', function (e) {
+      var row = e.target.closest && e.target.closest('.seg');
+      if (!row || e.target.type !== 'color') return;
+      var seg = multi.segments.filter(function (s) {
+        return String(s.id) === row.getAttribute('data-seg-id');
+      })[0];
+      if (!seg) return;
+      seg.color = e.target.value;
+      publishMulti();
+      step2.sig = '';
+      renderStep2();
+    });
     step2El.querySelector('#ux-s2-next').addEventListener('click', function () {
+      if (multi.dirty && !multi.segments.length) {
+        showToast(t('請先加入至少一段路線', 'Add at least one route first'), false);
+        return;
+      }
+      if (multi.active || (multi.dirty && multi.segments.length)) { nextMulti(); return; }
       var name = (step2.customName || '').trim();
       var orig = step2.data && step2.data.name;
       step2El.classList.remove('show');
@@ -1354,7 +1478,7 @@
         navigateApp('/check');
         var tries = 0;
         (function applyName() {
-          var inp = [].slice.call(document.querySelectorAll('input')).filter(function (x) { return x.type === 'text' && x.id !== 'ux-s2-name'; })[0];
+          var inp = [].slice.call(document.querySelectorAll('input')).filter(function (x) { return x.type === 'text' && x.id !== 'ux-s2-name' && !x.closest('[data-ux]'); })[0];
           if (inp) {
             inp.focus();
             inp.select();
@@ -1413,11 +1537,19 @@
   }
   function renderStep2() {
     buildStep2();
-    scrapeStep2();
+    if (!multi.active) scrapeStep2();
     var d = step2.data || {};
-    var sig = [lang, d.name, d.date, d.dist, d.time, d.hr, step2.photos.length,
-      step2.route ? step2.route.length : 0].join('|');
+    var segSig = multi.segments.map(function (sg) {
+      return sg.id + ':' + sg.color + ':' + sg.name;
+    }).join(',');
+    var sig = [lang, multi.active, d.name, d.date, d.dist, d.time, d.hr,
+      step2.photos.length, step2.route ? step2.route.length : 0,
+      segSig, multi.mergedName].join('|');
     if (sig === step2.sig) return;
+    // Do not clobber a label/name the user is typing in.
+    var ae = document.activeElement;
+    if (ae && step2El.contains(ae) && ae.tagName === 'INPUT' && ae.type === 'text' &&
+        step2.sig) return;
     step2.sig = sig;
     var labels = lang === 'zh' ? ['首頁', '載入', '預覽', '匯出'] : ['Home', 'Load', 'Preview', 'Export'];
     var stepsHtml = '';
@@ -1428,30 +1560,81 @@
       if (n < 4) stepsHtml += '<span class="bar"></span>';
     });
     step2El.querySelector('.steps').innerHTML = stepsHtml;
-    step2El.querySelector('.kicker').textContent = t('STEP 2 · 載入完成', 'STEP 2 · LOADED');
     var nameInp2 = step2El.querySelector('#ux-s2-name');
-    if (document.activeElement !== nameInp2) {
-      nameInp2.value = step2.customName || d.name || '';
-      nameInp2.placeholder = t('活動名稱', 'Activity name');
-    }
     step2El.querySelector('.name-edit').textContent = t('✎ 可編輯', '✎ edit');
-    step2El.querySelector('.route-host').innerHTML = routeSvg();
-    var date = (d.date || '');
-    if (lang === 'zh') {
-      date = date.replace(/Running/g, '跑步').replace(/Cycling/g, '騎行')
-        .replace(/Sample data/g, '範例資料').replace(/Hiking/g, '健行');
+    var addBtn = step2El.querySelector('#ux-m-add');
+    var note = step2El.querySelector('#ux-m-note');
+    if (multi.active) {
+      refreshMultiMeta();
+      var segs = multi.segments;
+      var totalDist = segs.reduce(function (a, sg) { return a + sg.dist; }, 0);
+      var totalDur = segs.reduce(function (a, sg) { return a + sg.dur; }, 0);
+      step2El.querySelector('.kicker').textContent = t(
+        'STEP 2 · 多段路線（' + segs.length + ' 段）',
+        'STEP 2 · ' + segs.length + ' ROUTES');
+      nameInp2.style.fontSize = '15px';
+      if (document.activeElement !== nameInp2) {
+        nameInp2.value = multi.mergedName;
+        nameInp2.placeholder = t('合併名稱（匯出檔名）', 'Combined name (export filename)');
+      }
+      var starts = segs.filter(function (sg) { return sg.start; });
+      step2El.querySelector('.date').textContent = starts.length
+        ? fmtSegDate(segs[0]) + ' – ' + fmtSegDate(segs[segs.length - 1])
+        : t('依你排的順序連續播放', 'Played in your chosen order');
+      step2El.querySelector('.route-host').innerHTML = multiMapSvg();
+      step2El.querySelector('.hud-l').textContent = t(
+        '每段一種顏色', 'One colour per part');
+      step2El.querySelector('.hud-r').textContent = fmtDistKm(totalDist);
+      var mstats = [[fmtDistKm(totalDist), t('總距離', 'TOTAL DISTANCE')],
+        [fmtDur(totalDur), t('總時間', 'TOTAL TIME')],
+        [String(segs.length), t('段數', 'PARTS')]];
+      step2El.querySelector('.stats').innerHTML = mstats.map(function (x) {
+        return '<div class="s"><div class="v">' + x[0] + '</div><div class="l">' + x[1] + '</div></div>';
+      }).join('');
+      renderMultiList();
+      note.textContent = t(
+        '播放時依序連續飛越，段與段之間會顯示下一段標籤卡。' +
+        (multi.shifted
+          ? '已依你排的順序銜接時間；照片以 GPS 位置定位為準。'
+          : '保留各段原始時間，照片可依時間定位。') +
+        '注意：段標籤與顏色只在預覽顯示，不會燒進匯出影片，匯出路線為單一顏色。',
+        'Plays continuously in order with a label card between parts. ' +
+        (multi.shifted
+          ? 'Times were joined in your chosen order; photos are placed by GPS location.'
+          : 'Original times are kept, so photos can be placed by time.') +
+        ' Note: part labels/colours show in preview only and are not burned ' +
+        'into the exported video; the exported route is a single colour.');
+      addBtn.textContent = t('＋ 加入更多路線', '＋ Add more routes');
+      addBtn.style.display = '';
+    } else {
+      nameInp2.style.fontSize = '';
+      step2El.querySelector('.kicker').textContent = t('STEP 2 · 載入完成', 'STEP 2 · LOADED');
+      if (document.activeElement !== nameInp2) {
+        nameInp2.value = step2.customName || d.name || '';
+        nameInp2.placeholder = t('活動名稱', 'Activity name');
+      }
+      step2El.querySelector('.route-host').innerHTML = routeSvg();
+      var date = (d.date || '');
+      if (lang === 'zh') {
+        date = date.replace(/Running/g, '跑步').replace(/Cycling/g, '騎行')
+          .replace(/Sample data/g, '範例資料').replace(/Hiking/g, '健行');
+      }
+      step2El.querySelector('.date').textContent = date;
+      step2El.querySelector('.hud-l').textContent = step2.route
+        ? t('● 起點　● 終點', '● start　● finish') : t('路線示意', 'Route sketch');
+      step2El.querySelector('.hud-r').textContent = d.dist || '';
+      var stats = [];
+      if (d.dist) stats.push([d.dist, t('距離', 'DISTANCE')]);
+      if (d.time) stats.push([d.time, t('時間', 'TIME')]);
+      if (d.hr && /\d/.test(d.hr)) stats.push([d.hr.replace(/\s+/g, ''), t('平均心率', 'AVG HR')]);
+      step2El.querySelector('.stats').innerHTML = stats.map(function (x) {
+        return '<div class="s"><div class="v">' + x[0] + '</div><div class="l">' + x[1] + '</div></div>';
+      }).join('');
+      step2El.querySelector('#ux-m-list').innerHTML = '';
+      note.textContent = '';
+      addBtn.textContent = t('＋ 加入另一段路線（合併多段）', '＋ Add another route (merge)');
+      addBtn.style.display = multi.segments.length ? '' : 'none';
     }
-    step2El.querySelector('.date').textContent = date;
-    step2El.querySelector('.hud-l').textContent = step2.route
-      ? t('● 起點　● 終點', '● start　● finish') : t('路線示意', 'Route sketch');
-    step2El.querySelector('.hud-r').textContent = d.dist || '';
-    var stats = [];
-    if (d.dist) stats.push([d.dist, t('距離', 'DISTANCE')]);
-    if (d.time) stats.push([d.time, t('時間', 'TIME')]);
-    if (d.hr && /\d/.test(d.hr)) stats.push([d.hr.replace(/\s+/g, ''), t('平均心率', 'AVG HR')]);
-    step2El.querySelector('.stats').innerHTML = stats.map(function (s) {
-      return '<div class="s"><div class="v">' + s[0] + '</div><div class="l">' + s[1] + '</div></div>';
-    }).join('');
     step2El.querySelector('#ux-s2-photos').textContent = step2.photos.length
       ? t('加入照片（已選 ' + step2.photos.length + ' 張）', 'Add photos (' + step2.photos.length + ' selected)')
       : t('加入照片', 'Add photos');
@@ -1462,7 +1645,8 @@
     if (step2.injected >= step2.photos.length) return;
     var tries = 0;
     (function attempt() {
-      var inp = document.querySelector('input[type="file"][accept*="image"]:not(#ux-s2-file)');
+      var inp = [].slice.call(document.querySelectorAll('input[type="file"][accept*="image"]'))
+        .filter(function (x) { return !x.closest('[data-ux]'); })[0];
       if (inp) {
         try {
           var dt = new DataTransfer();
@@ -1505,7 +1689,35 @@
         }
       }
     }
-    if (step2.active && p === '/overview') {
+    if (multi.awaitFlyover) {
+      if (p === '/flyover') {
+        multi.awaitFlyover = false;
+        hideToast();
+        if (step2El) step2El.classList.remove('show');
+        injectStep2Photos();
+        renderSegOverlay();
+        return;
+      }
+      if (p === '/overview') {
+        if (!multi.overviewAt) multi.overviewAt = Date.now();
+        else if (Date.now() - multi.overviewAt > 1000) {
+          multi.overviewAt = 0;
+          navigateApp('/flyover');
+          return;
+        }
+      }
+      if (Date.now() - multi.awaitSince > 45000) {
+        multi.awaitFlyover = false;
+        showToast(t('合併載入逾時，請再按一次下一步',
+          'Merge load timed out, tap Next again'), false, true);
+      } else {
+        // Keep Step 2 covering the app while the merged file loads.
+        buildStep2();
+        step2El.classList.add('show');
+        return;
+      }
+    }
+    if (step2.active && (p === '/overview' || (multi.active && p === '/'))) {
       buildStep2();
       renderStep2();
       step2El.classList.add('show');
@@ -1522,6 +1734,764 @@
       a.setAttribute('download', name.replace(/[\\/:*?"<>|]/g, ' ').trim() + ext);
     }
   }, true);
+
+  /* ---------- Multi-route merge (2026-12-26, ?v=15) ----------
+     The app bundle has a native parts/combine path, but only via the
+     Library (tick checkboxes, persistent library entries, time order
+     only, overlap rejected, routeOnly rejected) and its part label
+     card hard-codes TMB stats for any part index < 8. Driving that UI
+     from here would be fragile and pollute the user's library, and it
+     still has a single route colour. So the enhance layer parses each
+     segment itself, lets the user order/label/colour them in Step 2,
+     merges them into one TCX (original timestamps kept when the chosen
+     order is chronological and non-overlapping, otherwise laid
+     back-to-back with a 60 s gap) and feeds that single activity to
+     the app. Segment label/colour cards are a preview overlay driven
+     by the playback position; they are NOT burned into the exported
+     video, and the route line itself stays the app's single colour.
+     That limitation is stated in the Step 2 UI. */
+  var SEG_PALETTE = ['#f97316', '#3b82f6', '#22c55e', '#d946ef', '#eab308',
+    '#06b6d4', '#ef4444', '#8b5cf6', '#14b8a6', '#f43f5e'];
+  var multi = { active: false, segments: [], mergedName: '', nameEdited: false,
+    manualOrder: false, dirty: false, feeding: false, awaitFlyover: false, awaitSince: 0,
+    overviewAt: 0, overlayIdx: -1, cardIdx: -1, cardUntil: 0,
+    boundaries: [], totalWeight: 0, shifted: false };
+  var segSeq = 0;
+  function resetMulti() {
+    multi = { active: false, segments: [], mergedName: '', nameEdited: false,
+      manualOrder: false, dirty: false, feeding: false, awaitFlyover: false, awaitSince: 0,
+      overviewAt: 0, overlayIdx: -1, cardIdx: -1, cardUntil: 0,
+      boundaries: [], totalWeight: 0, shifted: false };
+    var chip = document.getElementById('ux-seg-chip');
+    var card = document.getElementById('ux-seg-card');
+    if (chip) chip.classList.remove('show');
+    if (card) card.classList.remove('show');
+    publishMulti();
+  }
+  function publishMulti() {
+    try {
+      window.__uxMulti = {
+        active: multi.active, mergedName: multi.mergedName,
+        manualOrder: multi.manualOrder, shifted: multi.shifted,
+        overlayIdx: multi.overlayIdx, boundaries: multi.boundaries.slice(),
+        awaitFlyover: multi.awaitFlyover, photos: step2.photos.length,
+        photosInjected: step2.injected,
+        segments: multi.segments.map(function (s) {
+          return { label: s.name, color: s.color, dist: Math.round(s.dist),
+            dur: Math.round(s.dur), start: s.start, points: s.points.length,
+            fileName: s.fileName };
+        })
+      };
+    } catch (e) {}
+  }
+  function havM(a, b, c, d) {
+    var R = 6371000, p = Math.PI / 180;
+    var x = Math.sin((c - a) * p / 2) * Math.sin((c - a) * p / 2) +
+      Math.cos(a * p) * Math.cos(c * p) *
+      Math.sin((d - b) * p / 2) * Math.sin((d - b) * p / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
+  }
+  function speedForType(type) {
+    type = String(type || '').toLowerCase();
+    if (/cycl|bike|ride/.test(type)) return 7;
+    if (/hik|walk/.test(type)) return 1.4;
+    if (/run/.test(type)) return 3;
+    return 2.5;
+  }
+  function makeSegment(name, type, fileName, points) {
+    points = (points || []).filter(function (q) {
+      return q && isFinite(q.lat) && isFinite(q.lon) &&
+        Math.abs(q.lat) <= 90 && Math.abs(q.lon) <= 180 && (q.lat || q.lon);
+    });
+    if (points.length < 2) return null;
+    var dist = 0, cum = [0];
+    for (var i = 1; i < points.length; i++) {
+      dist += havM(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon);
+      cum.push(dist);
+    }
+    var timed = points.filter(function (q) { return q.time; });
+    var start = timed.length ? timed[0].time : null;
+    var end = timed.length ? timed[timed.length - 1].time : null;
+    var dur = (start && end && end > start) ? (end - start) / 1000
+      : Math.max(60, dist / speedForType(type));
+    // Chase-timeline weight: the app weights each sample interval by
+    // dt * (moving ? 1 : 0.03), so stopped time barely advances playback.
+    var weight = 0;
+    if (timed.length > 1) {
+      for (var j = 1; j < points.length; j++) {
+        var a = points[j - 1], b = points[j];
+        if (!a.time || !b.time) continue;
+        var dt = (b.time - a.time) / 1000;
+        if (dt <= 0 || dt > 86400) continue;
+        var dd = cum[j] - cum[j - 1];
+        weight += dt * (dd / dt > 0.5 ? 1 : 0.03);
+      }
+    }
+    if (!weight) weight = dur;
+    return { id: ++segSeq, name: (name || fileName || 'Route').trim(),
+      type: type || '', fileName: fileName || '', points: points, cum: cum,
+      dist: dist, dur: dur, start: start, end: end, weight: weight,
+      color: SEG_PALETTE[0], hasTime: !!start };
+  }
+  function xmlText(s) {
+    return String(s || '').replace(/<[^>]*>/g, '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'").replace(/&amp;/g, '&').trim();
+  }
+  function tagVal(inner, tag) {
+    var m = inner.match(new RegExp('<(?:\\w+:)?' + tag + '>([\\s\\S]*?)</(?:\\w+:)?' + tag + '>'));
+    return m ? xmlText(m[1]) : '';
+  }
+  function parseGpxSegments(text, fileName) {
+    var blocks = text.match(/<trk[\s>][\s\S]*?<\/trk>/g) ||
+      text.match(/<rte[\s>][\s\S]*?<\/rte>/g) || [text];
+    var segs = [];
+    blocks.forEach(function (blk, bi) {
+      var name = tagVal(blk, 'name') ||
+        (fileName || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      var type = tagVal(blk, 'type');
+      var pts = [], m;
+      var re = /<(?:trkpt|rtept)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:trkpt|rtept)>)/g;
+      while ((m = re.exec(blk))) {
+        var attrs = m[1], inner = m[2] || '';
+        var la = attrs.match(/lat="([\d.eE+-]+)"/), lo = attrs.match(/lon="([\d.eE+-]+)"/);
+        if (!la || !lo) continue;
+        var time = tagVal(inner, 'time');
+        pts.push({ lat: parseFloat(la[1]), lon: parseFloat(lo[1]),
+          ele: parseFloat(tagVal(inner, 'ele')),
+          time: time ? Date.parse(time) : null,
+          hr: parseFloat(tagVal(inner, 'hr')),
+          cad: parseFloat(tagVal(inner, 'cad')) });
+      }
+      var seg = makeSegment(blocks.length > 1 ? name + ' ' + (bi + 1) : name,
+        type, fileName, pts);
+      if (seg) segs.push(seg);
+    });
+    return segs;
+  }
+  function parseTcxSegments(text, fileName) {
+    var segs = [], m;
+    var re = /<Activity\b[^>]*?(?:Sport="([^"]*)")?[^>]*>([\s\S]*?)<\/Activity>/g;
+    var blocks = [];
+    while ((m = re.exec(text))) blocks.push({ sport: m[1] || '', body: m[2] });
+    if (!blocks.length) blocks = [{ sport: '', body: text }];
+    blocks.forEach(function (blk, bi) {
+      var pts = [], tm;
+      var tre = /<Trackpoint>([\s\S]*?)<\/Trackpoint>/g;
+      while ((tm = tre.exec(blk.body))) {
+        var inner = tm[1];
+        var la = parseFloat(tagVal(inner, 'LatitudeDegrees'));
+        var lo = parseFloat(tagVal(inner, 'LongitudeDegrees'));
+        if (!isFinite(la) || !isFinite(lo)) continue;
+        var hrM = inner.match(/<HeartRateBpm>[\s\S]*?<Value>([\d.]+)<\/Value>/);
+        var time = tagVal(inner, 'Time');
+        pts.push({ lat: la, lon: lo,
+          ele: parseFloat(tagVal(inner, 'AltitudeMeters')),
+          time: time ? Date.parse(time) : null,
+          hr: hrM ? parseFloat(hrM[1]) : NaN,
+          cad: parseFloat(tagVal(inner, 'Cadence')) });
+      }
+      var base = (fileName || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      var seg = makeSegment(blocks.length > 1 ? base + ' ' + (bi + 1) : base,
+        blk.sport, fileName, pts);
+      if (seg) segs.push(seg);
+    });
+    return segs;
+  }
+  function parseFitSegments(buf, fileName) {
+    var v = new DataView(buf), pts = [], sport = '';
+    if (buf.byteLength < 14) return [];
+    var headerSize = v.getUint8(0);
+    var dataSize = v.getUint32(4, true);
+    var end = Math.min(buf.byteLength, headerSize + dataSize);
+    var defs = {}, off = headerSize, lastTs = null;
+    var FIT_EPOCH = 631065600000;
+    function readNum(at, size, base, le) {
+      // returns NaN for FIT invalid sentinels
+      if (size === 1) {
+        var u8 = v.getUint8(at);
+        if (base === 1) return u8 === 0x7f ? NaN : v.getInt8(at);
+        return (u8 === 0xff || u8 === 0) && base !== 13 ? (u8 === 0xff ? NaN : u8) : u8;
+      }
+      if (size === 2) {
+        var u16 = v.getUint16(at, le);
+        if (u16 === 0xffff) return NaN;
+        return base === 3 ? v.getInt16(at, le) : u16;
+      }
+      if (size === 4) {
+        var u32 = v.getUint32(at, le);
+        if (u32 === 0xffffffff) return NaN;
+        if (base === 5) { var i32 = v.getInt32(at, le); return i32 === 0x7fffffff ? NaN : i32; }
+        if (base === 8) return v.getFloat32(at, le);
+        return u32;
+      }
+      if (size === 8 && base === 9) return v.getFloat64(at, le);
+      return NaN;
+    }
+    function recordFields(d, at, tsOverride) {
+      var f = {};
+      d.fields.forEach(function (fd) {
+        if (fd.size <= 8) f[fd.num] = readNum(at + fd.at, fd.size, fd.base, d.le);
+      });
+      var ts = tsOverride != null ? tsOverride : f[253];
+      if (isFinite(ts)) lastTs = ts;
+      if (isFinite(f[0]) && isFinite(f[1])) {
+        var ele = isFinite(f[78]) ? f[78] / 5 - 500
+          : isFinite(f[2]) ? f[2] / 5 - 500 : NaN;
+        pts.push({ lat: f[0] * 180 / 2147483648, lon: f[1] * 180 / 2147483648,
+          ele: ele, time: isFinite(lastTs) ? FIT_EPOCH + lastTs * 1000 : null,
+          hr: isFinite(f[3]) ? f[3] : NaN, cad: isFinite(f[4]) ? f[4] : NaN });
+      }
+    }
+    while (off < end) {
+      var hdr = v.getUint8(off++);
+      if (hdr & 0x80) { // compressed timestamp
+        var lt = (hdr >> 5) & 3, d0 = defs[lt];
+        if (!d0) break;
+        var tsOff = hdr & 0x1f;
+        var ts = null;
+        if (lastTs != null) {
+          ts = lastTs + ((tsOff - (lastTs & 0x1f) + 32) % 32);
+        }
+        if (d0.global === 20) recordFields(d0, off, ts);
+        else if (ts != null) lastTs = ts;
+        off += d0.total;
+        continue;
+      }
+      var local = hdr & 0x0f;
+      if (hdr & 0x40) {
+        off++;
+        var arch = v.getUint8(off++);
+        var le = arch === 0;
+        var global = v.getUint16(off, le); off += 2;
+        var n = v.getUint8(off++);
+        var fields = [], total = 0;
+        for (var i = 0; i < n; i++) {
+          var num = v.getUint8(off), size = v.getUint8(off + 1), base = v.getUint8(off + 2);
+          off += 3;
+          fields.push({ num: num, size: size, base: base & 0x1f, at: total });
+          total += size;
+        }
+        if (hdr & 0x20) {
+          var nd = v.getUint8(off++);
+          for (var j = 0; j < nd; j++) { total += v.getUint8(off + 1); off += 3; }
+        }
+        defs[local] = { global: global, fields: fields, total: total, le: le };
+      } else {
+        var d = defs[local];
+        if (!d) break;
+        if (d.global === 20) recordFields(d, off, null);
+        else if (d.global === 12 || d.global === 18) {
+          d.fields.forEach(function (fd) {
+            if ((d.global === 12 && fd.num === 0) || (d.global === 18 && fd.num === 5)) {
+              var sp = readNum(off + fd.at, fd.size, fd.base, d.le);
+              var map = { 1: 'running', 2: 'cycling', 11: 'walking', 17: 'hiking' };
+              if (map[sp]) sport = map[sp];
+            }
+            if (fd.num === 253) {
+              var tv = readNum(off + fd.at, fd.size, fd.base, d.le);
+              if (isFinite(tv)) lastTs = tv;
+            }
+          });
+        }
+        off += d.total;
+      }
+    }
+    var base = (fileName || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+    var seg = makeSegment(base, sport, fileName, pts);
+    return seg ? [seg] : [];
+  }
+  function zipEntries(buf) {
+    var v = new DataView(buf), eocd = -1;
+    for (var i = buf.byteLength - 22; i >= 0 && i > buf.byteLength - 66000; i--) {
+      if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return [];
+    var count = v.getUint16(eocd + 10, true);
+    var cdOff = v.getUint32(eocd + 16, true);
+    var dec = new TextDecoder(), entries = [];
+    for (var k = 0; k < count; k++) {
+      if (v.getUint32(cdOff, true) !== 0x02014b50) break;
+      var method = v.getUint16(cdOff + 10, true);
+      var compSize = v.getUint32(cdOff + 20, true);
+      var nameLen = v.getUint16(cdOff + 28, true);
+      var extraLen = v.getUint16(cdOff + 30, true);
+      var commentLen = v.getUint16(cdOff + 32, true);
+      var localOff = v.getUint32(cdOff + 42, true);
+      var name = dec.decode(new Uint8Array(buf, cdOff + 46, nameLen));
+      entries.push({ name: name, method: method, compSize: compSize, localOff: localOff });
+      cdOff += 46 + nameLen + extraLen + commentLen;
+    }
+    return entries;
+  }
+  function inflateEntry(buf, entry) {
+    var v = new DataView(buf), lo = entry.localOff;
+    var dataOff = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+    var comp = new Uint8Array(buf, dataOff, entry.compSize);
+    if (entry.method === 0) {
+      return Promise.resolve(comp.buffer.slice(comp.byteOffset, comp.byteOffset + comp.byteLength));
+    }
+    return new Response(new Blob([comp]).stream()
+      .pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  }
+  function segmentsFromBuffer(buf, name) {
+    var lower = (name || '').toLowerCase();
+    var head = new TextDecoder().decode(new Uint8Array(buf.slice(0, 64)));
+    if (/\.zip$/.test(lower) || head.indexOf('PK') === 0) {
+      var entries = zipEntries(buf).filter(function (e) {
+        return /\.(fit|gpx|tcx|gz)$/i.test(e.name) && e.name.indexOf('__MACOSX') !== 0;
+      });
+      return Promise.all(entries.map(function (e) {
+        return inflateEntry(buf, e).then(function (raw) {
+          return segmentsFromBuffer(raw, e.name.split('/').pop());
+        }).catch(function () { return []; });
+      })).then(function (lists) {
+        return lists.reduce(function (a, l) { return a.concat(l); }, []);
+      });
+    }
+    if (/\.gz$/.test(lower)) {
+      return new Response(new Blob([buf]).stream()
+        .pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+        .then(function (raw) { return segmentsFromBuffer(raw, name.replace(/\.gz$/i, '')); });
+    }
+    if (/\.fit$/.test(lower) || head.indexOf('.FIT') !== -1) {
+      return Promise.resolve(parseFitSegments(buf, name));
+    }
+    var text = new TextDecoder().decode(buf);
+    if (/TrainingCenterDatabase|<tcx[\s>]/.test(text.slice(0, 2000)) || /\.tcx$/.test(lower)) {
+      return Promise.resolve(parseTcxSegments(text, name));
+    }
+    return Promise.resolve(parseGpxSegments(text, name));
+  }
+  function parseFilesSegments(files) {
+    return Promise.all(files.map(function (f) {
+      return f.arrayBuffer().then(function (buf) {
+        return segmentsFromBuffer(buf, f.name);
+      }).catch(function () { return []; });
+    })).then(function (lists) {
+      return lists.reduce(function (a, l) { return a.concat(l); }, []);
+    });
+  }
+  function assignColors(segs) {
+    var used = multi.segments.map(function (s) { return s.color; });
+    segs.forEach(function (s) {
+      var c = SEG_PALETTE.filter(function (x) { return used.indexOf(x) === -1; })[0] ||
+        SEG_PALETTE[(multi.segments.length + used.length) % SEG_PALETTE.length];
+      s.color = c;
+      used.push(c);
+    });
+  }
+  function sortSegments() {
+    multi.segments = multi.segments.map(function (s, i) { return [s, i]; })
+      .sort(function (a, b) {
+        var sa = a[0].start, sb = b[0].start;
+        if (sa && sb) return sa - sb || a[1] - b[1];
+        if (sa) return -1;
+        if (sb) return 1;
+        return a[1] - b[1];
+      }).map(function (x) { return x[0]; });
+  }
+  function defaultMergedName() {
+    var segs = multi.segments;
+    if (!segs.length) return t('合併路線', 'Combined route');
+    var starts = segs.filter(function (s) { return s.start; })
+      .map(function (s) { return s.start; });
+    if (starts.length) {
+      var a = new Date(Math.min.apply(null, starts));
+      var b = new Date(Math.max.apply(null, starts));
+      var f = function (d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+          '-' + String(d.getDate()).padStart(2, '0');
+      };
+      var span = f(a) === f(b) ? f(a) : f(a) + ' – ' + f(b);
+      return span + ' · ' + t(segs.length + ' 段', segs.length + ' routes');
+    }
+    return t('合併路線（' + segs.length + ' 段）',
+      'Combined route (' + segs.length + ' parts)');
+  }
+  function refreshMultiMeta() {
+    if (!multi.nameEdited) multi.mergedName = defaultMergedName();
+    // Overlay boundaries by chase-timeline weight, incl. gap weight.
+    var preserve = canPreserveTimes();
+    multi.shifted = !preserve && multi.segments.length > 1;
+    var bounds = [], acc = 0, total = 0;
+    multi.segments.forEach(function (s, i) {
+      if (i > 0 && preserve) {
+        var gap = (s.start - multi.segments[i - 1].end) / 1000;
+        acc += Math.min(Math.max(gap, 0), 30000) * 0.03;
+      }
+      bounds.push(acc);
+      acc += s.weight;
+    });
+    total = acc || 1;
+    multi.boundaries = bounds.map(function (x) { return x / total; });
+    multi.totalWeight = total;
+    publishMulti();
+  }
+  function canPreserveTimes() {
+    var segs = multi.segments;
+    for (var i = 0; i < segs.length; i++) {
+      if (!segs[i].start || !segs[i].end) return false;
+      if (i > 0 && segs[i].start < segs[i - 1].end - 60000) return false;
+    }
+    return segs.length > 0;
+  }
+  function addSegments(segs, photos) {
+    if (!segs.length && !(photos && photos.length)) return false;
+    var wasEmpty = !multi.segments.length;
+    assignColors(segs);
+    if (segs.length) multi.dirty = true;
+    multi.segments = multi.segments.concat(segs);
+    if (!multi.manualOrder) sortSegments();
+    if (wasEmpty) {
+      // Fresh multi pick: colours follow the sorted order, not pick order.
+      multi.segments.forEach(function (sg, i) {
+        sg.color = SEG_PALETTE[i % SEG_PALETTE.length];
+      });
+    }
+    if (photos && photos.length) {
+      step2.photos = step2.photos.concat(photos);
+    }
+    multi.active = multi.segments.length > 1;
+    refreshMultiMeta();
+    step2.sig = '';
+    return true;
+  }
+  function fmtDistKm(m) { return (m / 1000).toFixed(2) + ' km'; }
+  function fmtDur(sec) {
+    sec = Math.round(sec);
+    var h = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60;
+    return h ? h + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0')
+      : mm + ':' + String(ss).padStart(2, '0');
+  }
+  function fmtSegDate(seg) {
+    if (!seg.start) return t('無時間', 'no time');
+    var d = new Date(seg.start);
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+      String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function segPathD(points, W, H, pad, bounds) {
+    var pts = downsample(points.map(function (q) { return [q.lat, q.lon]; }), 400);
+    var meanLat = bounds.meanLat, kx = Math.cos(meanLat * Math.PI / 180);
+    var xs = pts.map(function (q) { return q[1] * kx; });
+    var ys = pts.map(function (q) { return -q[0]; });
+    var scale = Math.min((W - pad * 2) / Math.max(bounds.maxX - bounds.minX, 1e-9),
+      (H - pad * 2) / Math.max(bounds.maxY - bounds.minY, 1e-9));
+    var ox = (W - (bounds.maxX - bounds.minX) * scale) / 2;
+    var oy = (H - (bounds.maxY - bounds.minY) * scale) / 2;
+    return pts.map(function (q, i) {
+      return (i ? 'L' : 'M') + (ox + (xs[i] - bounds.minX) * scale).toFixed(1) +
+        ' ' + (oy + (ys[i] - bounds.minY) * scale).toFixed(1);
+    }).join(' ');
+  }
+  function routeBounds(segList) {
+    var all = [];
+    segList.forEach(function (s) {
+      downsample(s.points, 300).forEach(function (q) { all.push(q); });
+    });
+    if (!all.length) return null;
+    var meanLat = all.reduce(function (a, q) { return a + q.lat; }, 0) / all.length;
+    var kx = Math.cos(meanLat * Math.PI / 180);
+    var xs = all.map(function (q) { return q.lon * kx; });
+    var ys = all.map(function (q) { return -q.lat; });
+    return { meanLat: meanLat, minX: Math.min.apply(null, xs),
+      maxX: Math.max.apply(null, xs), minY: Math.min.apply(null, ys),
+      maxY: Math.max.apply(null, ys) };
+  }
+  function multiMapSvg() {
+    var bounds = routeBounds(multi.segments);
+    if (!bounds) return routeSvg();
+    var paths = multi.segments.map(function (s) {
+      var d = segPathD(s.points, 360, 215, 26, bounds);
+      return '<path d="' + d + '" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    }).join('');
+    return '<svg viewBox="0 0 360 215">' + paths + '</svg>';
+  }
+  function segThumbSvg(seg) {
+    var bounds = routeBounds([seg]);
+    if (!bounds) return '';
+    var d = segPathD(seg.points, 72, 48, 7, bounds);
+    return '<svg viewBox="0 0 72 48"><rect width="72" height="48" fill="#eef2e9"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + seg.color +
+      '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function renderMultiList() {
+    var host = step2El.querySelector('#ux-m-list');
+    if (!host) return;
+    host.innerHTML = '';
+    multi.segments.forEach(function (seg, i) {
+      var row = document.createElement('div');
+      row.className = 'seg';
+      row.setAttribute('data-seg-id', seg.id);
+      row.innerHTML =
+        '<div class="seg-thumb">' + segThumbSvg(seg) + '</div>' +
+        '<div class="seg-main">' +
+        '<div class="seg-top"><span class="seg-idx" style="background:' + seg.color + '">' +
+        (i + 1) + '</span>' +
+        '<input class="seg-label" type="text" autocomplete="off" aria-label="' +
+        escHtml(t('第 ' + (i + 1) + ' 段標籤', 'Part ' + (i + 1) + ' label')) +
+        '" value="' + escHtml(seg.name) + '"></div>' +
+        '<div class="seg-meta">' + escHtml(fmtSegDate(seg)) + ' · ' +
+        fmtDistKm(seg.dist) + ' · ' + fmtDur(seg.dur) +
+        (seg.hasTime ? '' : t('（估計）', ' (est.)')) + '</div>' +
+        '<div class="seg-actions">' +
+        '<label class="seg-color"><input type="color" aria-label="' +
+        escHtml(t('第 ' + (i + 1) + ' 段顏色', 'Part ' + (i + 1) + ' colour')) +
+        '" value="' + seg.color + '"><span>' + t('顏色', 'Colour') + '</span></label>' +
+        '<button type="button" data-act="up" aria-label="' +
+        escHtml(t('第 ' + (i + 1) + ' 段上移', 'Move part ' + (i + 1) + ' up')) +
+        '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button type="button" data-act="down" aria-label="' +
+        escHtml(t('第 ' + (i + 1) + ' 段下移', 'Move part ' + (i + 1) + ' down')) +
+        '"' + (i === multi.segments.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button type="button" data-act="del" aria-label="' +
+        escHtml(t('刪除第 ' + (i + 1) + ' 段', 'Delete part ' + (i + 1))) +
+        '">' + t('刪除', 'Delete') + '</button>' +
+        '</div></div>';
+      host.appendChild(row);
+    });
+  }
+  function buildMergedTcx() {
+    // TCX (not GPX) so DistanceMeters can be rebased per segment:
+    // the app recomputes GPX distance by haversine across segment
+    // boundaries, which would count the jump between two far-apart
+    // routes as travelled distance. With DistanceMeters on every
+    // point the app keeps our per-segment cumulative distance.
+    var segs = multi.segments;
+    var preserve = canPreserveTimes();
+    var totalPts = segs.reduce(function (a, s) { return a + s.points.length; }, 0);
+    var stride = totalPts > 70000 ? Math.ceil(totalPts / 70000) : 1;
+    var cursor = preserve ? segs[0].start : (segs[0].start || Date.now());
+    var firstStart = cursor;
+    var totalDist = segs.reduce(function (a, s) { return a + s.dist; }, 0);
+    var totalDur = segs.reduce(function (a, s) { return a + s.dur; }, 0);
+    var type0 = String(segs[0].type || '').toLowerCase();
+    var sport = /run/.test(type0) ? 'Running'
+      : /cycl|bik|ride/.test(type0) ? 'Biking'
+      : /hik|walk/.test(type0) ? 'Hiking' : 'Other';
+    var lastT = 0, baseDist = 0, out = [];
+    out.push('<?xml version="1.0" encoding="UTF-8"?>');
+    out.push('<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">');
+    out.push('<Activities><Activity Sport="' + sport + '">');
+    out.push('<Id>' + new Date(firstStart).toISOString() + '</Id>');
+    out.push('<Lap StartTime="' + new Date(firstStart).toISOString() + '">' +
+      '<TotalTimeSeconds>' + Math.round(totalDur) + '</TotalTimeSeconds>' +
+      '<DistanceMeters>' + totalDist.toFixed(1) + '</DistanceMeters>' +
+      '<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod>');
+    segs.forEach(function (seg) {
+      var segStart = preserve ? seg.start : cursor;
+      out.push('<Track>');
+      var speed = speedForType(seg.type);
+      seg.points.forEach(function (q, qi) {
+        if (stride > 1 && qi % stride && qi !== seg.points.length - 1) return;
+        var offset = (q.time && seg.start) ? q.time - seg.start
+          : (seg.cum[qi] / speed) * 1000;
+        var tt = segStart + offset;
+        if (tt <= lastT) tt = lastT + 1000;
+        lastT = tt;
+        var s = '<Trackpoint><Time>' + new Date(tt).toISOString() + '</Time>' +
+          '<Position><LatitudeDegrees>' + q.lat.toFixed(7) +
+          '</LatitudeDegrees><LongitudeDegrees>' + q.lon.toFixed(7) +
+          '</LongitudeDegrees></Position>';
+        if (isFinite(q.ele)) s += '<AltitudeMeters>' + q.ele.toFixed(1) + '</AltitudeMeters>';
+        s += '<DistanceMeters>' + (baseDist + seg.cum[qi]).toFixed(1) + '</DistanceMeters>';
+        if (isFinite(q.hr)) {
+          s += '<HeartRateBpm><Value>' + Math.round(q.hr) + '</Value></HeartRateBpm>';
+        }
+        if (isFinite(q.cad)) s += '<Cadence>' + Math.round(q.cad) + '</Cadence>';
+        s += '</Trackpoint>';
+        out.push(s);
+      });
+      out.push('</Track>');
+      baseDist += seg.dist;
+      if (!preserve) cursor = lastT + 60000;
+    });
+    out.push('</Lap></Activity></Activities></TrainingCenterDatabase>');
+    return out.join('\n');
+  }
+  function feedFileToApp(file) {
+    var tries = 0;
+    (function attempt() {
+      var inp = [].slice.call(document.querySelectorAll('input[type="file"]'))
+        .filter(function (x) {
+          return !x.closest('[data-ux]') && !x.hasAttribute('webkitdirectory') &&
+            !/image/.test(x.accept || '');
+        })[0];
+      if (inp) {
+        try {
+          var dt = new DataTransfer();
+          dt.items.add(file);
+          inp.files = dt.files;
+          multi.feeding = true;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          return;
+        } catch (e) { multi.feeding = false; }
+      }
+      if (++tries < 40) setTimeout(attempt, 300);
+      else showToast(t('找不到上傳入口，請回首頁重試', 'Upload entry not found, go home and retry'), false, true);
+    })();
+  }
+  function nextMulti() {
+    if (!multi.segments.length) return;
+    refreshMultiMeta();
+    var name = (multi.mergedName || defaultMergedName()).trim();
+    multi.mergedName = name;
+    step2.customName = name;
+    step2Pending = 0;
+    pendingLoad = 0;
+    multi.awaitFlyover = true;
+    multi.awaitSince = Date.now();
+    multi.overviewAt = 0;
+    multi.overlayIdx = -1;
+    multi.cardIdx = -1;
+    publishMulti();
+    showToast(t('合併 ' + multi.segments.length + ' 段路線中…',
+      'Merging ' + multi.segments.length + ' routes…'), true, true);
+    var tcx = buildMergedTcx();
+    var file = new File([tcx], name.replace(/[\\/:*?"<>|]/g, ' ') + '.tcx',
+      { type: 'application/vnd.garmin.tcx+xml' });
+    if (appPath() !== '/') navigateApp('/');
+    setTimeout(function () { feedFileToApp(file); }, 350);
+  }
+  function isImageFile(f) {
+    return /^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '');
+  }
+  function handlePickedFiles(files) {
+    var routes = files.filter(function (f) { return !isImageFile(f); });
+    var photos = files.filter(isImageFile);
+    if (!routes.length) return;
+    showToast(t('解析檔案中…', 'Parsing file…'), true, true);
+    parseFilesSegments(routes).then(function (segs) {
+      if (segs.length >= 2 || (segs.length >= 1 && multi.segments.length >= 1 &&
+          step2.active)) {
+        // Multi-segment: stop here in Step 2, do not feed the app yet.
+        var wasActive = step2.active;
+        if (!wasActive) {
+          resetStep2();
+          step2.active = true;
+          step2.data = null;
+        }
+        addSegments(segs, photos);
+        multi.active = multi.segments.length > 1;
+        step2.sig = '';
+        hideToast();
+        buildStep2();
+        renderStep2();
+        step2El.classList.add('show');
+        showToast(t('已加入 ' + segs.length + ' 段，共 ' + multi.segments.length +
+          ' 段（依開始時間排序，可上下移調整）',
+          'Added ' + segs.length + ' part(s), ' + multi.segments.length +
+          ' total (sorted by start time, reorder with ↑ ↓)'), false);
+        return;
+      }
+      if (segs.length === 1 && !step2.active) {
+        // Single route: keep the original flow, remember the segment so
+        // "add another route" in Step 2 can merge from here.
+        resetStep2();
+        pendingLoad = Date.now();
+        step2Pending = Date.now();
+        step2.route = downsample(segs[0].points.map(function (q) {
+          return [q.lat, q.lon];
+        }), 700);
+        if (photos.length) step2.photos = photos;
+        assignColors(segs);
+        multi.segments = segs;
+        multi.dirty = false;
+        refreshMultiMeta();
+        publishMulti();
+        feedFileToApp(routes[0]);
+        return;
+      }
+      if (segs.length === 1 && step2.active) {
+        addSegments(segs, photos);
+        multi.active = multi.segments.length > 1;
+        step2.sig = '';
+        hideToast();
+        renderStep2();
+        return;
+      }
+      // Unparseable: hand the original file(s) to the app so its own
+      // error message shows, exactly as before.
+      resetStep2();
+      pendingLoad = Date.now();
+      step2Pending = Date.now();
+      captureRouteFromFile(routes[0]);
+      feedFileToApp(routes[0]);
+    }).catch(function () {
+      resetStep2();
+      pendingLoad = Date.now();
+      step2Pending = Date.now();
+      feedFileToApp(routes[0]);
+    });
+  }
+  function segIndexAtPlayback() {
+    var range = document.querySelector('input[type="range"][aria-label="Playback position"]');
+    if (!range) return -1;
+    var max = Number(range.max), val = Number(range.value);
+    if (!isFinite(max) || max <= 0) return -1;
+    // Timeline: 3 s establish + 1.2 s reveal, then chase, then
+    // 1.6 + 3.2 + 2 s ending (see bundle timeline builder).
+    var chase = max - 11;
+    var frac = chase > 1 ? (val - 4.2) / chase : val / max;
+    frac = Math.min(1, Math.max(0, frac));
+    var idx = 0;
+    for (var i = 0; i < multi.boundaries.length; i++) {
+      if (frac >= multi.boundaries[i]) idx = i;
+    }
+    return idx;
+  }
+  function renderSegOverlay() {
+    var chip = document.getElementById('ux-seg-chip');
+    var card = document.getElementById('ux-seg-card');
+    var on = multi.active && multi.segments.length > 1 && appPath() === '/flyover';
+    if (!on) {
+      if (chip) chip.classList.remove('show');
+      if (card) card.classList.remove('show');
+      return;
+    }
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.id = 'ux-seg-chip';
+      chip.setAttribute('data-ux', 'seg-chip');
+      document.body.appendChild(chip);
+      card = document.createElement('div');
+      card.id = 'ux-seg-card';
+      card.setAttribute('data-ux', 'seg-card');
+      card.setAttribute('role', 'status');
+      document.body.appendChild(card);
+    }
+    var idx = segIndexAtPlayback();
+    if (idx < 0) { chip.classList.remove('show'); return; }
+    var seg = multi.segments[idx];
+    if (idx !== multi.overlayIdx) {
+      multi.overlayIdx = idx;
+      multi.cardIdx = idx;
+      multi.cardUntil = Date.now() + 2800;
+      publishMulti();
+    }
+    chip.innerHTML = '<span class="dot" style="background:' + seg.color + '"></span>' +
+      '<span>' + escHtml(t('第 ' + (idx + 1) + '/' + multi.segments.length + ' 段 · ',
+        'Part ' + (idx + 1) + '/' + multi.segments.length + ' · ') + seg.name) + '</span>';
+    chip.classList.add('show');
+    if (Date.now() < multi.cardUntil && multi.cardIdx === idx) {
+      card.innerHTML = '<div class="bar" style="background:' + seg.color + '"></div>' +
+        '<div class="eyebrow">' + escHtml(t(
+          '第 ' + (idx + 1) + ' / ' + multi.segments.length + ' 段',
+          'PART ' + (idx + 1) + ' OF ' + multi.segments.length) +
+          ' · ' + fmtSegDate(seg)) + '</div>' +
+        '<div class="title">' + escHtml(seg.name) + '</div>' +
+        '<div class="sub">' + fmtDistKm(seg.dist) + ' · ' + fmtDur(seg.dur) + '</div>';
+      card.classList.add('show');
+    } else {
+      card.classList.remove('show');
+    }
+  }
 
   /* ---------- export preparing/failure state ---------- */
   var exportState = null;
@@ -1588,6 +2558,7 @@
     setInterval(function () { watchStep2(); renderSteps(); watchLoadState(); }, 700);
     setInterval(function () { try { renderProgress(); } catch (e) {} }, 100);
     setInterval(function () { try { renderTileProgress(); } catch (e) {} }, 250);
+    setInterval(function () { try { renderSegOverlay(); } catch (e) {} }, 200);
     window.addEventListener('popstate', refreshAll);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
