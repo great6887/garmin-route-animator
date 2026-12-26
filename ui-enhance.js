@@ -120,7 +120,148 @@
     'Loading…': '載入中…', 'Loading': '載入中',
     'Show all steps': '顯示全部步驟',
     "The video didn't finish": '影片未完成', 'Retry video': '重試影片',
-    "The poster didn't finish": '海報未完成', 'Retry poster': '重試海報'
+    "The poster didn't finish": '海報未完成', 'Retry poster': '重試海報',
+
+    /* --- 2026-12-26 全面測試修復: 殘留翻譯 --- */
+    'Your activity,': '你的路線，', 'from above.': '從空中看。',
+    'RESERVOIR LOOP': '水庫環線', 'SAMPLE': '範例', 'FLYOVER': '飛越', 'SAMPLE RUN · 3D FLYOVER': '範例跑步 · 3D 飛越',
+    'TIME ×60': '時間 ×60', 'Reservoir Loop': '水庫環線',
+    'Gaps, GPS jumps and broken altitude found and fixed before any charts.': '圖表之前，先找出並修正訊號缺口、GPS 跳點與損壞的海拔。',
+    'Splits, pace and GAP, heart-rate and power zones, best efforts and every climb, linked to the map.': '分段、配速與坡度調整配速、心率與功率區間、最佳表現與每段爬坡，都連到地圖。',
+    'Your route over high-resolution terrain, lit by the real sun, with your photos along the way.': '你的路線在高解析地形上飛行，依真實太陽光影，沿途放上你的照片。',
+    'A video up to 4K or a poster, made on your device and sent straight to your apps.': '最高 4K 影片或海報，在你的裝置上完成，直接分享到你的 App。',
+    'Read your training': '看懂你的訓練',
+    'Past pace and heart rate: how fit and how fresh you are, what the hills were worth, and what you could race.': '從過去的配速與心率，看體能與疲勞、爬坡的價值，以及你能跑出的成績。',
+    '12 weeks ago': '12 週前', 'race day': '比賽日',
+    'Fitness, fatigue and form': '體能、疲勞與狀態',
+    'Every activity in your library feeds a 42-day fitness curve and a 7-day fatigue curve. Form is the gap between them: when to push, and when you\'re fresh enough to race.': '資料庫裡每次活動都會餵進 42 天體能曲線與 7 天疲勞曲線，兩者的差距就是狀態：何時該衝、何時夠新鮮可以比賽。',
+    'Fitness': '體能', 'Fatigue': '疲勞', 'Form on race day': '比賽日狀態', 'fresh': '新鮮',
+    'Hills, measured': '爬坡，量化',
+    'Grade-adjusted pace, VAM on every climb, and the steepest 100 m and kilometer.': '坡度調整配速、每段爬坡的爬升速率，以及最陡的 100 公尺與 1 公里。',
+    'Drift and recovery': '心率漂移與恢復',
+    'How far you go per heartbeat as the run wears on, and how fast your heart settles once you stop.': '跑到後段每跳心臟能跑多遠，以及停下來後心率降得多快。',
+    'Power per kilo': '每公斤功率',
+    'W′ balance shows how close you came to cracking. Add your weight for watts per kilo.': 'W′ 平衡顯示你離爆掉多近；填入體重可看每公斤瓦數。',
+    'Half': '半馬', 'Marathon': '全馬', 'Races and streaks': '比賽與連續紀錄',
+    '5K to marathon predicted from your best efforts, plus your longest streak and Eddington number.': '用最佳表現預測 5K 到全馬成績，加上最長連續紀錄與 Eddington 數。',
+    'Everything in it': '全部功能',
+    'Free, open source, and all of it runs in your browser.': '免費、開源，全部在你的瀏覽器執行。',
+    'A map worth watching': '值得看的地圖',
+    'High-resolution 3D terrain, down to 1 m where open lidar exists': '高解析 3D 地形，有開放光達處精細到 1 公尺',
+    'Sky, light and haze from the real sun at your time of day': '依你活動時間的真實太陽，呈現天空、光影與霧氣',
+    'Peaks with their heights, landmarks and 3D city buildings': '山峰高度、地標與 3D 城市建築',
+    'Open from the globe and dive down to your start': '從地球開場，俯衝到你的起點',
+    'Seven looks, from satellite to blueprint': '七種外觀，從衛星到藍圖',
+    'Your story along the route': '路線上的你的故事',
+    'Your photos pause the flyover where you took them: full screen, as a collage or a slideshow': '照片在拍攝地點讓飛越暫停：全屏、拼貼或幻燈片',
+    'Race your best and last attempt as ghosts in 3D': '在 3D 裡跟自己的最佳與上次成績競速',
+    'Fastest mile, biggest climb and other highlights on the map': '最快一英里、最大爬坡等亮點標在地圖上',
+    'The weather that day, if you want it': '那天的天氣，想要就有',
+    'Analysis that goes deep': '深入的分析',
+    'Cycling power: training stress, zones, power curve, W′ balance and watts per kilo': '騎行功率：訓練壓力、區間、功率曲線、W′ 平衡與每公斤瓦數',
+    'Heart-rate zones, cardiac drift, efficiency and recovery after you stop': '心率區間、心率漂移、效率與停下後的恢復',
+    'Reps and recoveries detected in interval sessions': '偵測間歇訓練的組數與恢復',
+    'Headwind and tailwind along the route': '沿途的逆風與順風',
+    'Grade-adjusted pace, VAM on every climb and the steepest stretches': '坡度調整配速、每段爬坡爬升速率與最陡路段',
+    'Videos made to share': '為分享而做的影片',
+    '720p, 1080p or 4K; story, feed, square, landscape or cinema': '720p、1080p 或 4K；限動、貼文、方形、橫式或電影比例',
+    'From 15 seconds to 5 minutes, with the stats you choose, grade-adjusted pace and climbing VAM included': '15 秒到 5 分鐘，數據自己選，含坡度調整配速與爬升速率',
+    'Chase, drone, orbit and more camera moves': '跟隨、空拍、環繞等相機運動',
+    'Share to your apps in one tap, or save a poster': '一鍵分享到你的 App，或存成海報',
+    'A library of everything': '全部活動的資料庫',
+    'Drop a whole Strava export: hundreds of files at once': '丟入整個 Strava 匯出檔：一次幾百個檔案',
+    'Fly a whole day as one video, or any activities you pick, each with its own title card': '把一整天飛成一支影片，或任選活動，各自有標題卡',
+    'A heatmap of everywhere you\'ve been': '你去過所有地方的熱力圖',
+    'Fitness, fatigue and form, and weekly time in each heart-rate zone': '體能、疲勞、狀態，以及每週各心率區間時間',
+    'Race predictions, streaks, your Eddington number, records and a yearly recap': '比賽預測、連續紀錄、Eddington 數、紀錄與年度回顧',
+    'Kept in this browser for your next visit': '存在這個瀏覽器，下次來還在',
+    'An app, if you like': '也可以當 App',
+    'Install it to your home screen or desktop': '安裝到主畫面或桌面',
+    'Opens offline once installed (maps still need a connection)': '安裝後可離線開啟（地圖仍需連線）',
+    'Open or share GPX, TCX and FIT files straight into it': '直接開啟或分享 GPX、TCX、FIT 檔案進來',
+    'Your files are never uploaded': '你的檔案永不上傳',
+    'Where do I get a FIT, TCX or GPX file?': 'FIT、TCX 或 GPX 檔案去哪拿？',
+    'Choose another file': '選擇其他檔案',
+    /* flyover/export 設定 */
+    'Off': '關', 'On': '開', 'Show': '顯示', 'Hide': '隱藏',
+    'Sun lighting': '太陽光影', 'Real sun': '真實太陽', "Look's own": '外觀自帶',
+    'Weather': '天氣', 'Haze': '霧氣', 'Light': '輕', 'Heavy': '重',
+    'Photos': '照片', 'Add photos': '加入照片',
+    'The flyover pauses where you took each photo and lets it fill the screen; photos taken together become a collage. Placed by location or time, and kept on this device.': '飛越會在每張照片的拍攝地點暫停並全屏顯示；同時拍的照片會拼貼。依位置或時間放置，只存在這台裝置。',
+    '3D buildings': '3D 建築', 'Highlights': '亮點', 'On the map': '在地圖上',
+    'Speed': '速度', 'Privacy': '隱私', 'Hide start and finish': '隱藏起訖點',
+    'Space': '空白鍵', 'plays and pauses ·': '播放/暫停 ·', 'seek 5 s ·': '快轉 5 秒 ·',
+    'switch route color. Terrain ×': '切換路線顏色。地形 ×',
+    "Camera clearance uses the route's own elevation until terrain data loads.": '地形資料載入前，相機高度依路線本身海拔。',
+    'Fun comparison': '趣味對照', 'Credit': '署名',
+    '· “Made with Activity Visualizer” and its link': '·「Made with Activity Visualizer」與連結',
+    'Overlays': '疊加資訊', 'End card with totals': '結尾總計卡',
+    'Highlights on the map (fastest mile, climbs…)': '地圖亮點（最快一英里、爬坡…）',
+    'Peak and landmark names': '山峰與地標名稱',
+    '3D buildings in cities': '城市 3D 建築',
+    'Weather (temperature live, conditions at the end)': '天氣（即時溫度、結尾天況）',
+    'Light the map from the real sun (date and time of the activity; on Satellite, the sky too)': '依真實太陽照亮地圖（活動日期時間；衛星外觀含天空）',
+    "The look's own, or from the weather when it's on.": '外觀自帶，或天氣開啟時依天氣。',
+    /* library */
+    'Your library': '你的資料庫', 'LIBRARY': '資料庫',
+    'kept in this browser for your next visit': '存在這個瀏覽器，下次來還在',
+    "This browser hasn't promised to keep it, and may clear it if space runs low or you stay away for a few weeks. Back it up": '瀏覽器不保證保留，空間不足或久未使用可能清除。請備份',
+    'Period': '期間', 'Recap': '回顧', 'Heatmap': '熱力圖',
+    'Race yourself': '跟自己競速', 'Activities': '活動',
+    'One run. It counts.': '一次跑步，也算數。', 'Runs': '跑步次數',
+    'Time moving': '移動時間', 'Longest run': '最長跑步',
+    'Fastest 5K': '最快 5K', 'Longest streak': '最長連續',
+    'Eddington number': 'Eddington 數', 'New ground': '新路線',
+    'Race predictions': '比賽預測', 'your best': '你的最佳', 'Half marathon': '半馬',
+    'When you head out': '你出門的時間', 'Personal records': '個人紀錄',
+    '1 mile': '1 英里',
+    /* check/overview/analysis */
+    'Ready to analyze': '可以開始分析', 'Sport': '運動類型', 'Running': '跑步',
+    'Started': '開始時間', 'Device': '裝置', 'Sample data': '範例資料',
+    'Recorded': '紀錄時間', 'Laps': '圈數', 'Data audit': '資料檢查',
+    'Select an item for details': '點項目看細節', 'Note': '注意',
+    'GPS cleaned': 'GPS 已清理', 'Cadence doubled to steps/min': '步頻已換算為每分鐘步數',
+    'Using file altitude (not verified)': '使用檔案海拔（未驗證）',
+    'Settings': '設定', 'These change the analysis on every step.': '這些設定影響每一步的分析。',
+    'Activity details': '活動詳情', 'Activity name': '活動名稱', 'Units': '單位',
+    'Kilometers': '公里', 'Miles': '英里', 'Estimated': '估計', 'Max': '最高',
+    'Resting': '靜息', 'Zones based on': '區間依據', '% of max': '最高心率 %',
+    'HR reserve': '心率儲備', 'How zones are set': '區間如何設定',
+    'Trim': '裁切', 'Cut time before you started or after you forgot to stop the watch.': '剪掉開始前或忘記停錶後的時間。',
+    'Trim start': '裁切開頭', 'Trim end': '裁切結尾',
+    'Hides the route near your start and finish on every map, the flyover and exports. Stats still use the whole activity.': '在所有地圖、飛越與匯出中隱藏起訖點附近路線；統計仍用完整活動。',
+    'Different file': '換一個檔案', 'See overview': '看總覽',
+    'elapsed': '總時間', 'stopped': '停留', 'from your device': '來自你的裝置',
+    'Covered': '涵蓋', 'laps of a running track': '圈操場跑道',
+    'Hide comparisons': '隱藏對照', 'Show comparisons': '顯示對照',
+    "The map didn't load": '地圖載入失敗',
+    "Map tiles couldn't be fetched. Check your connection; everything else still works.": '地圖圖磚抓不到，請檢查連線；其他功能仍可使用。',
+    'Retry map': '重試地圖', 'Hard effort': '高強度',
+    'of the time in zones 4–5, threshold and above.': '的時間在 4–5 區（閾值以上）。',
+    'Run/walk rhythm': '跑走節奏', 'Second-half slowdown': '後半段變慢',
+    'Also noted': '其他觀察', 'Weather': '天氣', 'Show weather': '顯示天氣',
+    'Dig into the analysis': '深入分析',
+    'Hover any chart, split or the map: everything moves together. Click a split, climb, rep or best effort to watch it in 3D.': '滑過圖表、分段或地圖，全部同步；點分段、爬坡、組數或最佳表現可在 3D 觀看。',
+    'Charts': '圖表', 'Intervals': '間歇', 'Splits': '分段', 'Wind': '風',
+    'Best efforts': '最佳表現', 'Efficiency': '效率', 'Plot over': '橫軸',
+    'Time': '時間', 'Hover or tap to read': '滑過或點按讀取',
+    'How this is calculated': '計算方式', 'Color by': '依此上色',
+    'Zones estimated': '區間為估計',
+    'Your session broken into reps and recoveries.': '把這次訓練拆成組數與恢復。',
+    'detected from pace changes': '依配速變化偵測',
+    'Consistency': '穩定度', 'Typical rep': '典型一組',
+    'rep': '組', 'recovery': '恢復', 'Fastest': '最快', 'Last rep': '最後一組',
+    'How reps are measured': '組數如何量測',
+    'Hover a split to find it on the map and charts; click it to watch it in 3D.': '滑過分段在地圖與圖表定位；點按在 3D 觀看。',
+    'per mi, moving time': '每英里，移動時間', 'Mile': '英里',
+    'Compared with average': '與平均比較', 'slower': '較慢', 'faster': '較快',
+    'Heart-rate zones': '心率區間', 'Time in zones': '各區間時間',
+    'Maximum': '最大', 'Threshold': '閾值', 'Tempo': '節奏',
+    'Endurance': '耐力', 'Recovery': '恢復',
+    'Show weather and wind': '顯示天氣與風',
+    'Map data ©': '地圖資料 ©', 'contributors · Tiles by': '貢獻者 · 圖磚',
+    '· Terrain from': '· 地形來自', 'and': '與', '· Rendered with': '· 使用',
+    'Made by': '作者', 'MIT License': 'MIT 授權', 'Source on GitHub': 'GitHub 原始碼',
   };
   var EN_DICT = {
     '路線，變成影片。': 'Your route, as a video.',
@@ -159,7 +300,62 @@
       .replace(/Credit · /g, '署名 · ')
       .replace(/, about /g, '，約 ')
       .replace(/Privacy zone off: your start and finish are visible\. Turn it on in Check\./g, '隱私區未開啟：起訖點可見，可在「檢查」開啟。')
-      .replace(/Your files are processed in your browser and never uploaded\./g, '檔案在你的瀏覽器處理，永不上傳。');
+      .replace(/Your files are processed in your browser and never uploaded\./g, '檔案在你的瀏覽器處理，永不上傳。')
+
+      .replace(/This browser hasn.t promised to keep it, and may clear it if space runs low or you stay away for a few weeks\. Back it up/g, '瀏覽器不保證保留，空間不足或久未使用可能清除。請備份')
+      .replace(/ to keep it safe/g, '')
+      .replace(/SAMPLE/g, '範例')
+      .replace(/FLYOVER/g, '飛越')
+      .replace(/^(\d+) min$/, '$1 分鐘')
+      .replace(/Sun (\d+)° up, from the east\./g, '太陽在東方 $1° 高。')
+      .replace(/Fetched from Open-Meteo for the area \(location rounded to ~10 km\) and the date\./g, '依地區（位置約略到 10 公里）與日期向 Open-Meteo 取得。')
+      .replace(/The look's own; follows the weather when weather is on\./g, '外觀自帶；天氣開啟時依天氣。')
+      .replace(/Time spent following you along the route \((\d+) 倍速\); the opening and ending add ~10 s\./g, '沿路線跟隨的時間（$1 倍速）；開場與結尾另加約 10 秒。')
+      .replace(/Covered ≈ ([\d.]+) laps of a running track/g, '涵蓋 ≈ $1 圈操場跑道')
+      .replace(/This doesn't look like a FIT file \(no \.FIT header\)\./g, '這看起來不像 FIT 檔案（沒有 .FIT 標頭）。')
+      .replace(/Unsupported file[^.]*\./g, '不支援的檔案格式。請選擇 FIT、TCX、GPX 或 zip。')
+      .replace(/checking elevation against terrain/g, '以地形核對海拔')
+      .replace(/(\d+) notes · (\d+) passed/g, '$1 項注意 · $2 項通過')
+      .replace(/(\d+) checks passed/g, '$1 項檢查通過')
+      .replace(/What's in (.+), what was fixed, and how far to trust it\./g, '$1 的內容、修正了什麼、以及可信程度。')
+      .replace(/Distance ([\d.]+) mi \(device\) vs ([\d.]+) mi \(GPS, ([−-][\d.]+%)\)/g, '距離 $1 mi（裝置）vs $2 mi（GPS，$3）')
+      .replace(/Highest in this file: (\d+) bpm/g, '此檔案最高：$1 bpm')
+      .replace(/Elevation: device altitude, smoothed over 40 m, 2\.5 m threshold, range ([^.]+)\./g, '海拔：裝置海拔，40 公尺平滑、2.5 公尺門檻，範圍 $1。')
+      .replace(/About (\d+) s each, every ([\d:]+) \(≈([\d.]+) mi\)\. Heart rate dropped about (\d+) bpm in each\./g, '每次約 $1 秒，每 $2（≈$3 mi），心率每次降約 $4 bpm。')
+      .replace(/(\d+)walk breaks/g, '$1 次走路休息')
+      .replace(/You slowed in the second half compared with the first\./g, '後半段比前半段慢。')
+      .replace(/Fastest 1 mile\. ([\d:]+) \/mi, anywhere in the activity\./g, '最快 1 英里 $1 /mi。')
+      .replace(/Average steps per minute, stride about ([\d.]+) m\./g, '平均每分鐘步數，步幅約 $1 公尺。')
+      .replace(/One stop\. 1 stop in total; they're fast-forwarded in the flyover\./g, '停留 1 次；飛越時會快轉。')
+      .replace(/Mostly flat\. of climbing\./g, '大致平坦。')
+      .replace(/See the temperature, wind and rain during this activity, and add them to your video\. This asks Open-Meteo \(free, no account\) for the weather near your route: only the date and a location rounded to about 10 km leave your device\./g, '看這次活動的溫度、風與雨，並加進影片。會向 Open-Meteo（免費、免帳號）查詢路線附近天氣：只有日期與約略到 10 公里的位置離開你的裝置。')
+      .replace(/Intervals · (\d+) reps/g, '間歇 · $1 組')
+      .replace(/([\d.]+)% consistent/g, '穩定度 $1%')
+      .replace(/Rep (\d+) of (\d+)/g, '第 $1 / $2 組')
+      .replace(/([+−-])?(\d+) s vs avg/g, '與平均差 $1$2 秒')
+      .replace(/Then ([\d:]+) walk · HR (\d+) → (\d+) in (\d+) s \(([−-]\d+)\)/g, '接著走 $1 · 心率 $2 → $3（$4 秒，$5）')
+      .replace(/Bars compare each split with your average of ([\d:]+) \/mi\. First half ([\d:]+) \/mi, second half ([\d:]+) \/mi\. GAP is the split's pace adjusted for hills\./g, '長條與平均 $1 /mi 比較；前半 $2 /mi、後半 $3 /mi。GAP 為坡度調整配速。')
+      .replace(/max HR (\d+) · % of max/g, '最高心率 $1 · 最高 %')
+      .replace(/See where the wind was against you and where it helped, worked out from the hour's wind and your direction at every point\. It uses the weather, which asks Open-Meteo \(free, no account\) for the date and a location rounded to about 10 km\./g, '看哪裡逆風、哪裡順風，依該小時風向與你每點的方向計算。會向 Open-Meteo（免費、免帳號）查詢日期與約略到 10 公里的位置。')
+      .replace(/(\d+) active day/g, '$1 個活動日')
+      .replace(/(\d+) h (\d+) min/g, '$1 小時 $2 分')
+      .replace(/([\d:]+) per run on average/g, '平均每次 $1')
+      .replace(/From your device's altitude in 1 of 1, not terrain-corrected\./g, '來自裝置海拔，未做地形校正。')
+      .replace(/(\d+) day\b/g, '$1 天')
+      .replace(/week\b/g, '週')
+      .replace(/in a row at best/g, '最佳連續')
+      .replace(/(\d+) days of 1\+ mi\. (\d+) more day of 2\+ for 2\./g, '$1 天超過 1 mi；再 $2 天超過 2 mi 達 2。')
+      .replace(/% of the way was somewhere you hadn't been before/g, '% 的路程是沒去過的地方')
+      .replace(/· most new:/g, '· 最新：')
+      .replace(/from your ([\d.]+) km/g, '依你的 $1 km')
+      .replace(/Riegel's formula on your fastest run efforts of 3 km or more/g, '以 3 km 以上最快表現套 Riegel 公式')
+      .replace(/\(time × \(distance ratio\)\^1\.06\)\. It assumes you've trained for the distance, so longer races read optimistic if you haven't\./g, '（時間 × 距離比^1.06）。假設你有為該距離訓練，否則長距離預測偏樂觀。')
+      .replace(/Most often around (\d+) (AM|PM)\./g, '最常在 $2 $1 點左右。')
+      .replace(/Local time where each activity was recorded\./g, '各活動紀錄地的當地時間。')
+      .replace(/Fastest stretch of each distance inside any/g, '任一活動中各距離的最快路段')
+      .replace(/, from your files only\./g, '，只依你的檔案。')
+      .replace(/run\b/g, '跑步')
+;
   }
   function translateTree(root) {
     if (!root || root.nodeType !== 1) return;
@@ -198,7 +394,18 @@
     '#ux-progress .pct{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}',
     '#ux-progress .track{height:6px;border-radius:3px;background:rgba(43,43,40,.12);overflow:hidden}',
     '#ux-progress .fill{height:100%;width:0%;background:#2b2b28;border-radius:3px;transition:width .3s ease}',
-    '#ux-progress .sub{font-size:11px;opacity:.62;margin-top:8px;font-variant-numeric:tabular-nums}'
+    '#ux-progress .sub{font-size:11px;opacity:.62;margin-top:8px;font-variant-numeric:tabular-nums}',
+
+    '#ux-toast{position:fixed;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:10003;background:rgba(255,255,255,.97);border:1px solid rgba(43,43,40,.14);border-radius:16px;padding:13px 15px;box-shadow:0 12px 32px rgba(60,80,65,.22);display:none;color:#2b2b28;font-size:12.5px;line-height:1.6}',
+    '#ux-toast.show{display:flex;gap:10px;align-items:flex-start}',
+    '#ux-toast .msg{flex:1}',
+    '#ux-toast button{background:none;border:0;font-size:14px;opacity:.55;cursor:pointer;padding:0}',
+    '#ux-toast .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(43,43,40,.2);border-top-color:#2b2b28;animation:uxspin .8s linear infinite;flex:none;margin-top:2px}',
+    '@keyframes uxspin{to{transform:rotate(360deg)}}',
+    'h1{font-size:18px!important;font-weight:400!important}',
+    'main .text-4xl{font-size:18px!important;font-weight:400!important}',
+    'main .text-3xl{font-size:20px!important;font-weight:400!important}',
+    'main .text-2xl{font-size:18px!important;font-weight:400!important}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
@@ -396,7 +603,38 @@
     var cancel = [].slice.call(document.querySelectorAll('button')).some(function (b) {
       return /Cancel rendering|取消渲染/.test(b.textContent || '');
     });
-    if (!bar && !cancel) { progEl.classList.remove('show'); return; }
+    if (!bar && !cancel) {
+      if (exportState && exportState.phase === 'preparing') {
+        var failed = /影片未完成|海報未完成|didn't finish/.test(document.body.innerText || '');
+        if (failed && Date.now() - exportState.since > 800) {
+          exportState = { phase: 'failed', since: Date.now() };
+        } else if (Date.now() - exportState.since > 120000) {
+          exportState = null; progEl.classList.remove('show'); return;
+        } else {
+          progEl.querySelector('.lbl').textContent = t('準備渲染…', 'Preparing…');
+          progEl.querySelector('.pct').textContent = '';
+          progEl.querySelector('.fill').style.width = '8%';
+          progEl.querySelector('.sub').textContent =
+            t('載入地圖與地形中，請保持畫面開啟', 'Loading map and terrain, keep this tab open');
+          progEl.classList.add('show');
+          return;
+        }
+      }
+      if (exportState && exportState.phase === 'failed') {
+        if (Date.now() - exportState.since > 9000) {
+          exportState = null; progEl.classList.remove('show'); return;
+        }
+        progEl.querySelector('.lbl').textContent = t('匯出未完成', 'Export did not finish');
+        progEl.querySelector('.pct').textContent = '';
+        progEl.querySelector('.fill').style.width = '0%';
+        progEl.querySelector('.sub').textContent =
+          t('連線或地圖載入失敗，請檢查網路後點「重試影片」', 'Connection or map loading failed. Check your network and tap Retry.');
+        progEl.classList.add('show');
+        return;
+      }
+      progEl.classList.remove('show'); return;
+    }
+    if (exportState && exportState.phase === 'preparing') exportState = { phase: 'rendering', since: Date.now() };
     var pct = bar ? Number(bar.getAttribute('aria-valuenow') || 0) : 0;
     var frameText = '';
     if (bar) {
@@ -414,6 +652,81 @@
       (frameText ? frameText + ' · ' : '') + t('請保持畫面開啟，不要切換 App', 'Keep this tab open');
     progEl.classList.add('show');
   }
+
+
+  /* ---------- toast / loading feedback (2026-12-26 test fix) ---------- */
+  var toastEl = null, toastTimer = null;
+  function showToast(msg, spinning, sticky) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.id = 'ux-toast';
+      toastEl.setAttribute('data-ux', 'toast');
+      toastEl.setAttribute('role', 'status');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.innerHTML = (spinning ? '<span class="spin"></span>' : '') +
+      '<span class="msg"></span><button type="button" aria-label="close">✕</button>';
+    toastEl.querySelector('.msg').textContent = msg;
+    toastEl.querySelector('button').addEventListener('click', hideToast);
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    if (!sticky) toastTimer = setTimeout(hideToast, spinning ? 30000 : 6000);
+  }
+  function hideToast() { if (toastEl) toastEl.classList.remove('show'); clearTimeout(toastTimer); }
+  var lastPath = location.pathname;
+  var pendingLoad = 0;
+  document.addEventListener('change', function (e) {
+    var inp = e.target;
+    if (!inp || inp.type !== 'file' || !inp.files || !inp.files.length) return;
+    if (/image|heic|heif/.test(inp.accept || '')) {
+      var n = inp.files.length;
+      showToast(t('照片加入中…', 'Adding photos…'), true);
+      setTimeout(function () {
+        showToast(t('已加入 ' + n + ' 張照片', 'Added ' + n + ' photo(s)'), false);
+      }, 1800);
+    } else {
+      pendingLoad = Date.now();
+      showToast(t('解析檔案中…', 'Parsing file…'), true, true);
+    }
+  }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'landing-sample' || b.id === 'landing-sample2') {
+      pendingLoad = Date.now();
+      showToast(t('載入範例中…', 'Loading sample…'), true, true);
+    }
+    if (/Render video|Render poster|渲染影片|渲染海報|Retry video|Retry poster|重試影片|重試海報/.test(b.textContent || '')) {
+      exportState = { phase: 'preparing', since: Date.now() };
+      renderProgress();
+    }
+  }, true);
+  var ERR_RE = /(Unsupported|doesn't look like|Choose another file|不支援|不像 FIT|選擇其他檔案)/;
+  function watchLoadState() {
+    if (location.pathname !== lastPath) {
+      lastPath = location.pathname;
+      if (pendingLoad) { pendingLoad = 0; hideToast(); }
+    }
+    if (pendingLoad && Date.now() - pendingLoad > 45000) { pendingLoad = 0; hideToast(); }
+    // Surface app errors that the landing overlay would otherwise hide.
+    var landing = document.getElementById('landing');
+    var landingShown = landing && getComputedStyle(landing).display !== 'none';
+    if (landingShown) {
+      var txt = (document.querySelector('main') || document.body).innerText || '';
+      var m = txt.match(/[^\n]*(Unsupported[^\n]*|This doesn't look like[^\n]*|不支援[^\n]*|這看起來不像[^\n]*)/);
+      if (m) {
+        pendingLoad = 0;
+        var msg = lang === 'zh' ? patternZh(m[0].trim()) : m[0].trim();
+        if (!toastEl || !toastEl.classList.contains('show') ||
+            toastEl.querySelector('.msg').textContent !== msg) {
+          showToast(msg, false, true);
+        }
+      }
+    }
+  }
+
+  /* ---------- export preparing/failure state ---------- */
+  var exportState = null;
 
   /* ---------- language toggle button ---------- */
   var langBtn = null;
@@ -450,6 +763,13 @@
         document.querySelectorAll('.ux-toggle').forEach(function (b) { if (b._uxPaint) b._uxPaint(); });
         addThumbs(document);
         translateTree(document.body);
+        document.title = lang === 'zh' ? '路線動畫' : 'Activity Visualizer';
+        if (lang === 'zh' && !window.__uxKmSet) {
+          var kmBtn = [].slice.call(document.querySelectorAll('header button')).filter(function (x) { return x.textContent.trim() === 'km'; })[0];
+          var miBtn = [].slice.call(document.querySelectorAll('header button')).filter(function (x) { return x.textContent.trim() === 'mi'; })[0];
+          if (kmBtn && miBtn && miBtn.getAttribute('aria-pressed') === 'true') { window.__uxKmSet = true; kmBtn.click(); }
+          else if (kmBtn) window.__uxKmSet = true;
+        }
         renderProgress();
       } catch (e) { /* enhance layer must never break the app */ }
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -464,7 +784,7 @@
     document.head.appendChild(style);
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
     refreshAll();
-    setInterval(function () { renderSteps(); renderProgress(); }, 700);
+    setInterval(function () { renderSteps(); renderProgress(); watchLoadState(); }, 700);
     window.addEventListener('popstate', refreshAll);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
