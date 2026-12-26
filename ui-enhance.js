@@ -487,9 +487,9 @@
     '#ux-step2 .seg-color input[type=color]::-webkit-color-swatch-wrapper{padding:2px}',
     '#ux-step2 .seg-color input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}',
     '#ux-step2 .m-note{font-size:11px;line-height:1.7;opacity:.58;margin-top:18px}',
-    '#ux-seg-chip{position:fixed;left:14px;top:calc(262px + env(safe-area-inset-top));z-index:10001;display:none;align-items:center;gap:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border:1px solid rgba(43,43,40,.12);border-radius:999px;padding:8px 14px 8px 10px;font-size:12px;color:#2b2b28;box-shadow:0 8px 24px rgba(60,80,65,.18);pointer-events:none;max-width:calc(100vw - 28px);font-weight:300}',
-    '#ux-seg-chip.show{display:flex}',
-    '#ux-seg-chip .dot{width:12px;height:12px;border-radius:50%;flex:none}',
+    '#ux-seg-chip{position:fixed;left:12px;top:calc(148px + env(safe-area-inset-top));z-index:10001;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.68);backdrop-filter:blur(8px);border:1px solid rgba(43,43,40,.08);border-radius:999px;padding:4px 10px 4px 7px;font-size:11px;color:#2b2b28;box-shadow:0 4px 14px rgba(60,80,65,.12);pointer-events:none;max-width:min(62vw,300px);font-weight:300;opacity:0;transition:opacity .45s ease}',
+    '#ux-seg-chip.show{opacity:1}',
+    '#ux-seg-chip .dot{width:8px;height:8px;border-radius:50%;flex:none}',
     '#ux-seg-chip span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#ux-seg-card{position:fixed;left:50%;top:calc(152px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-6px);z-index:10001;width:min(330px,calc(100vw - 44px));background:rgba(16,20,26,.94);color:#fff;border-radius:18px;padding:16px 20px 15px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .35s ease,transform .35s ease;font-weight:300}',
     '#ux-seg-card.show{opacity:1;transform:translateX(-50%) translateY(0)}',
@@ -2478,7 +2478,10 @@
     chip.innerHTML = '<span class="dot" style="background:' + seg.color + '"></span>' +
       '<span>' + escHtml(t('第 ' + (idx + 1) + '/' + multi.segments.length + ' 段 · ',
         'Part ' + (idx + 1) + '/' + multi.segments.length + ' · ') + seg.name) + '</span>';
-    chip.classList.add('show');
+    // Small corner chip only around the segment switch, then fade out
+    // so playback is never blocked (user feedback v16).
+    if (Date.now() < multi.cardUntil + 1200) chip.classList.add('show');
+    else chip.classList.remove('show');
     if (Date.now() < multi.cardUntil && multi.cardIdx === idx) {
       card.innerHTML = '<div class="bar" style="background:' + seg.color + '"></div>' +
         '<div class="eyebrow">' + escHtml(t(
