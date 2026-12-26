@@ -466,7 +466,8 @@
     '#ux-confirm .cancel{flex:1;background:#fff;color:#2b2b28;border:1px solid rgba(43,43,40,.18);padding:12px;border-radius:999px;font-size:13px;cursor:pointer}',
     '#ux-confirm .apply{flex:2;background:#2b2b28;color:#fff;border:0;padding:12px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer}',
     '.ux-pending{outline:2px solid #2b2b28!important;outline-offset:2px;position:relative}',
-    '.ux-pending::after{content:"●";position:absolute;top:2px;right:6px;font-size:9px;color:#2b2b28}'
+    '.ux-pending::after{content:"●";position:absolute;top:2px;right:6px;font-size:9px;color:#2b2b28}',
+    'input[aria-label="Playback position"]{touch-action:none}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
@@ -722,10 +723,34 @@
       setTimeout(next, 180);
     })();
   }
+  var MULTI_GROUPS = { 'Live stats': true }; // legitimately multi-select
+  function groupKeyOf(el) {
+    var g = el.closest && el.closest('[role="group"]');
+    if (!g) return null;
+    return g.getAttribute('aria-label') || null;
+  }
   function stageSetting(kind, el, value) {
-    // One pending entry per control group element; last tap wins per element,
-    // but different buttons in a segmented group each stage (replayed in order).
-    pendingSettings = pendingSettings.filter(function (p) { return p.el !== el; });
+    // Single-select per option group: staging a button replaces any other
+    // staged button in the same group (last tap wins for the whole group),
+    // so the user cannot mark several options in one group. Tapping the
+    // currently-applied option clears the group's staged change.
+    var key = kind === 'button' ? groupKeyOf(el) : null;
+    if (key && !MULTI_GROUPS[key]) {
+      pendingSettings = pendingSettings.filter(function (p) {
+        return !(p.kind === 'button' && groupKeyOf(p.el) === key);
+      });
+      if (el.getAttribute('aria-pressed') === 'true') {
+        clearPendingMarks();
+        pendingSettings.forEach(function (p) {
+          var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
+          if (mark && mark.classList) mark.classList.add('ux-pending');
+        });
+        renderConfirmBar();
+        return;
+      }
+    } else {
+      pendingSettings = pendingSettings.filter(function (p) { return p.el !== el; });
+    }
     pendingSettings.push({ kind: kind, el: el, value: value });
     clearPendingMarks();
     pendingSettings.forEach(function (p) {
@@ -779,6 +804,80 @@
       preEditValues.set(el, oldValue);
       stageSetting('value', el, newValue);
     }
+  }, true);
+
+  /* ---------- Smooth scrubbing (2026-12-26) ----------
+     Raw range input fires far faster than the camera/tile pipeline can
+     settle, so seeks queue up and land out of order -> visible jitter.
+     Coalesce scrub input through rAF and ease the dispatched position
+     toward the finger target; final change snaps to the exact value. */
+  var scrub = { el: null, target: null, current: null, raf: 0, lastTs: 0, dispatching: false };
+  function scrubDispatch(el, value) {
+    scrub.dispatching = true;
+    try {
+      var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      if (setter && setter.set) setter.set.call(el, String(value)); else el.value = String(value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch (e) {}
+    scrub.dispatching = false;
+  }
+  function scrubTick(ts) {
+    scrub.raf = 0;
+    if (!scrub.el || scrub.target === null) return;
+    var dt = scrub.lastTs ? Math.min(50, ts - scrub.lastTs) : 16;
+    scrub.lastTs = ts;
+    var diff = scrub.target - scrub.current;
+    if (Math.abs(diff) < 0.02) {
+      scrub.current = scrub.target;
+      scrubDispatch(scrub.el, scrub.current);
+      scrub.target = null;
+      return;
+    }
+    // frame-rate independent easing (~90ms time constant)
+    var k = 1 - Math.exp(-dt / 90);
+    scrub.current += diff * k;
+    scrubDispatch(scrub.el, scrub.current);
+    scrub.raf = requestAnimationFrame(scrubTick);
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.getAttribute('aria-label') !== 'Playback position') return;
+    scrub.el = el;
+    scrub.current = Number(el.value);
+    scrub.target = null;
+  }, true);
+  document.addEventListener('input', function (e) {
+    if (scrub.dispatching) return;
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.getAttribute('aria-label') !== 'Playback position') return;
+    e.stopPropagation();
+    var v = Number(el.value);
+    if (scrub.el !== el || scrub.current === null) {
+      scrub.el = el;
+      scrub.current = v;
+    }
+    scrub.target = v;
+    // keep thumb/app on the smoothed position, not the raw finger value,
+    // otherwise the value oscillates between finger and dispatched seek
+    var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    if (setter && setter.set) setter.set.call(el, String(scrub.current));
+    if (!scrub.raf) { scrub.lastTs = 0; scrub.raf = requestAnimationFrame(scrubTick); }
+  }, true);
+  document.addEventListener('change', function (e) {
+    if (scrub.dispatching || scrub.settling) return;
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.getAttribute('aria-label') !== 'Playback position') return;
+    // finger lifted: settle exactly on the target, no lingering easing
+    if (scrub.raf) cancelAnimationFrame(scrub.raf);
+    scrub.raf = 0;
+    scrub.el = el;
+    scrub.current = scrub.target !== null ? scrub.target : Number(el.value);
+    scrub.target = null;
+    scrubDispatch(el, scrub.current);
+    scrub.settling = true;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    scrub.settling = false;
+    e.stopPropagation();
   }, true);
 
   /* ---------- Step 3 tile-loading progress (2026-12-26) ----------
