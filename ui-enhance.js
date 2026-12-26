@@ -65,6 +65,7 @@
     'Your route over real terrain. Stops are fast-forwarded; the clock in the overlay is your real time.': '你的路線在真實地形上飛行；停留會快轉，畫面時鐘是你的真實時間。',
     'Data checked': '資料已檢查', '· trim, privacy': '· 裁切、隱私',
     "The flyover couldn't load": '飛越載入失敗', 'Failed to fetch': '連線失敗',
+    'Loading terrain and imagery…': '載入地形與影像中…',
     'Retry flyover': '重試', 'Play': '播放', 'Pause': '暫停',
     'View': '畫面', 'Frame': '比例',
     'Landscape': '橫式', 'Portrait 9:16': '直式 9:16', 'Feed 4:5': '貼文 4:5',
@@ -395,6 +396,16 @@
     '#ux-progress .track{height:6px;border-radius:3px;background:rgba(43,43,40,.12);overflow:hidden}',
     '#ux-progress .fill{height:100%;width:0%;background:#2b2b28;border-radius:3px;transition:width .3s ease}',
     '#ux-progress .sub{font-size:11px;opacity:.62;margin-top:8px;font-variant-numeric:tabular-nums}',
+    '#ux-tileprog{position:fixed;left:14px;right:14px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:10001;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border:1px solid rgba(43,43,40,.12);border-radius:18px;padding:14px 16px;box-shadow:0 12px 32px rgba(60,80,65,.22);display:none;pointer-events:none;color:#2b2b28;font-weight:300}',
+    '#ux-tileprog.show{display:block}',
+    '#ux-tileprog.err{pointer-events:auto}',
+    '#ux-tileprog .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:9px}',
+    '#ux-tileprog .pct{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}',
+    '#ux-tileprog .track{height:6px;border-radius:3px;background:rgba(43,43,40,.12);overflow:hidden}',
+    '#ux-tileprog .fill{height:100%;width:0%;background:#2b2b28;border-radius:3px;transition:width .3s ease}',
+    '#ux-tileprog .sub{font-size:11px;opacity:.62;margin-top:8px;font-variant-numeric:tabular-nums;line-height:1.6}',
+    '#ux-tileprog .retry{display:none;margin-top:12px;width:100%;background:#2b2b28;color:#fff;text-align:center;padding:12px;border-radius:999px;font-size:13px;font-weight:500;border:0;cursor:pointer}',
+    '#ux-tileprog.err .retry{display:block}',
 
     '#ux-toast{position:fixed;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:10003;background:rgba(255,255,255,.97);border:1px solid rgba(43,43,40,.14);border-radius:16px;padding:13px 15px;box-shadow:0 12px 32px rgba(60,80,65,.22);display:none;color:#2b2b28;font-size:12.5px;line-height:1.6}',
     '#ux-toast.show{display:flex;gap:10px;align-items:flex-start}',
@@ -611,6 +622,115 @@
       var fs = document.querySelector('main fieldset');
       if (fs) collapseBlock('export', fs);
     }
+  }
+
+  /* ---------- Step 3 tile-loading progress (2026-12-26) ----------
+     Tile loads surface in Performance resource entries even from MapLibre
+     workers, so count them; the app's own "Loading terrain and imagery…"
+     label is the completion signal. Total tile count is unknown up front,
+     so the bar is a soft estimate and the label shows the real count. */
+  var TILE_RE = /tiles\.openfreemap\.org|tiles\.mapterhorn\.com|arcgisonline\.com|elevation-tiles-prod/;
+  var tileEl = null;
+  var tileState = { phase: 'idle', since: 0, baseline: 0, doneAt: 0, goneSince: 0, onFlyover: false };
+  function tileCount() {
+    try {
+      return performance.getEntriesByType('resource').filter(function (e) {
+        return TILE_RE.test(e.name) && e.startTime >= tileState.baseline;
+      }).length;
+    } catch (e) { return 0; }
+  }
+  function startTileProg() {
+    tileState = { phase: 'loading', since: Date.now(), baseline: performance.now() - 3000,
+      doneAt: 0, goneSince: 0, onFlyover: true, sawNoError: false,
+      lastCount: 0, lastCountAt: Date.now() };
+  }
+  function renderTileProgress() {
+    var onFly = appPath() === '/flyover';
+    if (!onFly) {
+      tileState.onFlyover = false;
+      if (tileState.phase !== 'idle') tileState.phase = 'idle';
+      if (tileEl) tileEl.classList.remove('show', 'err');
+      return;
+    }
+    if (!tileEl) {
+      tileEl = document.createElement('div');
+      tileEl.id = 'ux-tileprog';
+      tileEl.setAttribute('data-ux', 'tileprog');
+      tileEl.setAttribute('role', 'status');
+      tileEl.innerHTML = '<div class="row"><span class="lbl"></span><span class="pct"></span></div>' +
+        '<div class="track"><div class="fill"></div></div><div class="sub"></div>' +
+        '<button type="button" class="retry"></button>';
+      tileEl.querySelector('.retry').addEventListener('click', function () {
+        var btn = [].slice.call(document.querySelectorAll('button')).filter(function (b) {
+          return /Retry flyover|重試/.test(b.textContent || '') && !b.closest('[data-ux]');
+        })[0];
+        startTileProg();
+        if (btn) btn.click(); else location.reload();
+      });
+      document.body.appendChild(tileEl);
+    }
+    var txt = document.body.innerText || '';
+    var loading = /Loading terrain and imagery|載入地形與影像/.test(txt);
+    var appError = /flyover couldn't load|飛越載入失敗/.test(txt);
+    var canvas = !!document.querySelector('canvas.maplibregl-canvas, main canvas');
+    var now = Date.now();
+    if (!tileState.onFlyover) { tileState.onFlyover = true; if (tileState.phase === 'idle') startTileProg(); }
+    if (tileState.phase === 'idle' && loading) startTileProg();
+    if (tileState.phase === 'done') {
+      if (loading && now - tileState.doneAt > 2000) startTileProg(); // theme change reloads tiles
+      else { tileEl.classList.remove('show', 'err'); return; }
+    }
+    if (tileState.phase === 'loading') {
+      // After a retry the app's error label may linger in the DOM while tiles
+      // reload; only fail if the label newly appears, or tiles stop arriving.
+      if (!appError) tileState.sawNoError = true;
+      var c0 = tileCount();
+      if (c0 > tileState.lastCount) { tileState.lastCount = c0; tileState.lastCountAt = now; }
+      if ((appError && tileState.sawNoError) || now - tileState.since > 30000 ||
+          (appError && now - tileState.lastCountAt > 8000 && now - tileState.since > 8000)) {
+        tileState.phase = 'error';
+      }
+    }
+    if (tileState.phase === 'error') {
+      tileEl.querySelector('.lbl').textContent = t('地圖載入失敗', 'Map failed to load');
+      tileEl.querySelector('.pct').textContent = '';
+      tileEl.querySelector('.fill').style.width = '0%';
+      tileEl.querySelector('.sub').textContent =
+        t('地圖圖磚抓不到，請檢查連線後重試。', 'Map tiles could not be fetched. Check your connection and retry.');
+      tileEl.querySelector('.retry').textContent = t('重試', 'Retry');
+      tileEl.classList.add('show', 'err');
+      return;
+    }
+    if (tileState.phase !== 'loading') { tileEl.classList.remove('show', 'err'); return; }
+    var count = tileCount();
+    if (!loading && canvas && now - tileState.since > 800) {
+      if (!tileState.goneSince) tileState.goneSince = now;
+      if (now - tileState.goneSince > 700 && (count > 0 || now - tileState.since > 4000)) {
+        tileState.phase = 'done'; tileState.doneAt = now;
+        tileEl.querySelector('.lbl').textContent = t('地圖載入完成', 'Map loaded');
+        tileEl.querySelector('.pct').textContent = '100%';
+        tileEl.querySelector('.fill').style.width = '100%';
+        tileEl.querySelector('.sub').textContent =
+          t('已載入 ' + count + ' 個圖磚', count + ' tiles loaded');
+        tileEl.classList.add('show'); tileEl.classList.remove('err');
+        setTimeout(function () {
+          if (tileState.phase === 'done') tileEl.classList.remove('show');
+        }, 600);
+        return;
+      }
+    } else {
+      tileState.goneSince = 0;
+    }
+    var pct = count > 0
+      ? Math.min(95, Math.round(100 * (1 - Math.exp(-count / 22))))
+      : Math.min(15, Math.round((now - tileState.since) / 200));
+    tileEl.querySelector('.lbl').textContent = t('載入地圖中…', 'Loading map…');
+    tileEl.querySelector('.pct').textContent = pct + '%';
+    tileEl.querySelector('.fill').style.width = pct + '%';
+    tileEl.querySelector('.sub').textContent = count > 0
+      ? t('已載入 ' + count + ' 個圖磚', count + ' tiles loaded')
+      : t('連線地圖服務中…', 'Connecting to map service…');
+    tileEl.classList.add('show'); tileEl.classList.remove('err');
   }
 
   /* ---------- 1. Export progress overlay ---------- */
@@ -984,6 +1104,7 @@
           else if (kmBtn) window.__uxKmSet = true;
         }
         renderProgress();
+        renderTileProgress();
       } catch (e) { /* enhance layer must never break the app */ }
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
@@ -998,6 +1119,7 @@
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
     refreshAll();
     setInterval(function () { watchStep2(); renderSteps(); renderProgress(); watchLoadState(); }, 700);
+    setInterval(function () { try { renderTileProgress(); } catch (e) {} }, 250);
     window.addEventListener('popstate', refreshAll);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
