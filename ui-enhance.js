@@ -269,7 +269,8 @@
     '路線動畫': 'ROUTE ANIMATOR',
     '上傳 .fit / .gpx，自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。': 'Upload a .fit / .gpx and get a 3D flyover video automatically. Files stay on your phone.',
     '範例效果': 'Sample', '點此看範例飛越': 'Tap to watch the sample',
-    '選擇檔案': 'Choose file', '先看範例路線': 'Watch the sample route'
+    '選擇檔案': 'Choose file', '先看範例路線': 'Watch the sample route',
+    '範例影片': 'Sample video'
   };
   // Reverse map for zh-authored landing strings when switching to English is
   // handled by DICT entries above whose keys are the Chinese text.
@@ -386,9 +387,15 @@
     '#ux-steps .bar{flex:1;height:1px;background:rgba(43,43,40,.16);min-width:8px}',
     '.ux-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;background:#fff;border:1px solid rgba(43,43,40,.12);border-radius:16px;padding:14px 16px;font-size:13px;font-weight:400;color:#2b2b28;cursor:pointer;margin:18px 0 4px}',
     '.ux-toggle .chev{opacity:.5;font-size:12px}',
-    '.ux-thumb{display:block;width:52px;height:34px;border-radius:8px;overflow:hidden;margin:0 auto 5px;box-shadow:inset 0 0 0 1px rgba(43,43,40,.10)}',
+    '.ux-thumb{display:block;width:56px;height:36px;border-radius:8px;overflow:hidden;margin:0 auto 5px;box-shadow:inset 0 0 0 1px rgba(43,43,40,.10);flex:none}',
     '.ux-thumb svg{display:block;width:100%;height:100%}',
-    'button.ux-has-thumb{flex-direction:column!important;align-items:center!important;text-align:center!important;gap:2px}',
+    'button.ux-has-thumb{flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;text-align:center!important;gap:2px;border-radius:14px!important;padding:8px 6px 7px!important;width:78px;min-height:66px;font-size:11.5px!important;line-height:1.3!important;white-space:normal!important}',
+    'main div:has(>button.ux-has-thumb){display:flex!important;flex-wrap:wrap;gap:8px;align-items:stretch}',
+    'main section{margin-bottom:14px}',
+    '#ux-step2 .name-row{display:flex;align-items:center;gap:8px;margin-top:12px}',
+    '#ux-step2 .name-input{flex:1;min-width:0;font-size:18px;font-weight:400;line-height:1.35;color:#2b2b28;background:transparent;border:0;border-bottom:1px dashed rgba(43,43,40,.35);padding:2px 0 5px;outline:none;font-family:inherit}',
+    '#ux-step2 .name-input:focus{border-bottom:1px solid #2b2b28}',
+    '#ux-step2 .name-edit{font-size:11px;opacity:.55;white-space:nowrap}',
     '#ux-progress{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10001;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border:1px solid rgba(43,43,40,.12);border-radius:18px;padding:14px 16px;box-shadow:0 12px 32px rgba(60,80,65,.22);display:none;pointer-events:none;color:#2b2b28}',
     '#ux-progress.show{display:block}',
     '#ux-progress .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:9px}',
@@ -461,7 +468,8 @@
     'Low': 'M4 29 C18 27 34 25 50 22', '低空': 'M4 29 C18 27 34 25 50 22',
     'Side-on': 'M4 20 L50 20', '側面': 'M4 20 L50 20',
     'Orbit': 'M14 26 a13 9 0 1 1 26 0 a13 9 0 1 1 -26 0', '環繞': 'M14 26 a13 9 0 1 1 26 0 a13 9 0 1 1 -26 0',
-    'Overhead': 'M10 28 C20 10 34 30 44 8', '正上方': 'M10 28 C20 10 34 30 44 8'
+    'Overhead': 'M10 28 C20 10 34 30 44 8', '正上方': 'M10 28 C20 10 34 30 44 8',
+    'Free orbit': 'M12 24 a14 10 0 1 1 28 0 a14 10 0 1 1 -28 0', '自由環繞': 'M12 24 a14 10 0 1 1 28 0 a14 10 0 1 1 -28 0'
   };
   var FORMATS = {
     'Portrait': [16, 28], '直式': [16, 28], 'Feed': [22, 27], '貼文': [22, 27],
@@ -532,6 +540,7 @@
   function addThumbs(root) {
     root.querySelectorAll('button:not([data-ux-thumb])').forEach(function (b) {
       if (b.closest('[data-ux]') || b.closest('header')) return;
+      if (b.querySelector('svg,img')) return; // app already drew an icon (export format cards)
       var label = (b.innerText || '').trim().split('\n')[0].trim();
       var svg = thumbSvg(label);
       if (!svg) return;
@@ -833,6 +842,7 @@
       resetStep2();
       pendingLoad = Date.now();
       step2Pending = Date.now();
+      captureRouteFromFile(inp.files[0]);
       showToast(t('解析檔案中…', 'Parsing file…'), true, true);
     }
   }, true);
@@ -843,6 +853,10 @@
       resetStep2();
       pendingLoad = Date.now();
       step2Pending = Date.now();
+      loadSampleText().then(function (text) {
+        var pts = parseXmlRoute(text);
+        if (pts.length > 1) { step2.route = downsample(pts, 700); step2.sig = ''; }
+      }).catch(function () {});
       showToast(t('載入範例中…', 'Loading sample…'), true, true);
     }
     if (/Render video|Render poster|渲染影片|渲染海報|Retry video|Retry poster|重試影片|重試海報/.test(b.textContent || '')) {
@@ -876,7 +890,7 @@
   }
 
   /* ---------- Step 2 stop page (load stops here; user taps Next) ---------- */
-  var step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '' };
+  var step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '', route: null, customName: '' };
   var step2Pending = 0; // separate from pendingLoad (toast logic clears that on nav)
   var step2El = null;
   function appPath() {
@@ -888,9 +902,162 @@
     window.dispatchEvent(new PopStateEvent('popstate'));
   }
   function resetStep2() {
-    step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '' };
+    step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '', route: null, customName: '' };
     if (step2El) step2El.classList.remove('show');
   }
+
+  /* ---------- real route shape for Step 2 (parse the picked file) ---------- */
+  function downsample(pts, max) {
+    if (pts.length <= max) return pts;
+    var out = [], step = pts.length / max;
+    for (var i = 0; i < max; i++) out.push(pts[Math.floor(i * step)]);
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  function parseXmlRoute(text) {
+    var pts = [], m;
+    var re = /<trkpt[^>]*lat="([\d.eE+-]+)"[^>]*lon="([\d.eE+-]+)"/g;
+    while ((m = re.exec(text))) pts.push([parseFloat(m[1]), parseFloat(m[2])]);
+    if (!pts.length) {
+      var re2 = /<LatitudeDegrees>([\d.eE+-]+)<\/LatitudeDegrees>\s*<LongitudeDegrees>([\d.eE+-]+)<\/LongitudeDegrees>/g;
+      while ((m = re2.exec(text))) pts.push([parseFloat(m[1]), parseFloat(m[2])]);
+    }
+    return pts.filter(function (q) { return isFinite(q[0]) && isFinite(q[1]) && (q[0] || q[1]); });
+  }
+  function parseFitRoute(buf) {
+    var v = new DataView(buf), pts = [];
+    if (buf.byteLength < 14) return pts;
+    var headerSize = v.getUint8(0);
+    var dataSize = v.getUint32(4, true);
+    var end = Math.min(buf.byteLength, headerSize + dataSize);
+    var defs = {}, off = headerSize;
+    var baseSize = {0:1,1:1,2:1,3:2,4:2,5:4,6:4,7:1,8:4,9:8,10:1,11:2,12:4,13:1,14:8,15:8,16:8};
+    while (off < end) {
+      var hdr = v.getUint8(off++);
+      if (hdr & 0x80) { // compressed timestamp data message
+        var lt = (hdr >> 5) & 3, d0 = defs[lt];
+        if (!d0) break;
+        off += d0.total;
+        continue;
+      }
+      var local = hdr & 0x0f;
+      if (hdr & 0x40) { // definition
+        off++; // reserved
+        var arch = v.getUint8(off++);
+        var le = arch === 0;
+        var global = v.getUint16(off, le); off += 2;
+        var n = v.getUint8(off++);
+        var fields = [], total = 0;
+        for (var i = 0; i < n; i++) {
+          var num = v.getUint8(off), size = v.getUint8(off + 1), base = v.getUint8(off + 2);
+          off += 3;
+          fields.push({ num: num, size: size, base: base & 0x1f, at: total });
+          total += size;
+        }
+        if (hdr & 0x20) { // developer fields
+          var nd = v.getUint8(off++);
+          for (var j = 0; j < nd; j++) { total += v.getUint8(off + 1); off += 3; }
+        }
+        defs[local] = { global: global, fields: fields, total: total, le: le };
+      } else {
+        var d = defs[local];
+        if (!d) break;
+        if (d.global === 20) { // record
+          var lat = null, lon = null;
+          d.fields.forEach(function (f) {
+            if (f.size === 4 && (f.num === 0 || f.num === 1)) {
+              var raw = v.getInt32(off + f.at, d.le);
+              if (raw !== 0x7fffffff) {
+                if (f.num === 0) lat = raw * 180 / 2147483648;
+                else lon = raw * 180 / 2147483648;
+              }
+            }
+          });
+          if (lat !== null && lon !== null) pts.push([lat, lon]);
+        }
+        off += d.total;
+      }
+    }
+    return pts;
+  }
+  function parseZipRoute(buf) {
+    var v = new DataView(buf);
+    var eocd = -1;
+    for (var i = buf.byteLength - 22; i >= 0 && i > buf.byteLength - 66000; i--) {
+      if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return Promise.resolve([]);
+    var count = v.getUint16(eocd + 10, true);
+    var cdOff = v.getUint32(eocd + 16, true);
+    var dec = new TextDecoder();
+    var entries = [];
+    for (var k = 0; k < count; k++) {
+      if (v.getUint32(cdOff, true) !== 0x02014b50) break;
+      var method = v.getUint16(cdOff + 10, true);
+      var compSize = v.getUint32(cdOff + 20, true);
+      var nameLen = v.getUint16(cdOff + 28, true);
+      var extraLen = v.getUint16(cdOff + 30, true);
+      var commentLen = v.getUint16(cdOff + 32, true);
+      var localOff = v.getUint32(cdOff + 42, true);
+      var name = dec.decode(new Uint8Array(buf, cdOff + 46, nameLen));
+      entries.push({ name: name, method: method, compSize: compSize, localOff: localOff });
+      cdOff += 46 + nameLen + extraLen + commentLen;
+    }
+    var entry = entries.filter(function (e) { return /\.(fit|gpx|tcx)$/i.test(e.name); })[0];
+    if (!entry) return Promise.resolve([]);
+    var lo = entry.localOff;
+    var dataOff = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+    var comp = new Uint8Array(buf, dataOff, entry.compSize);
+    var rawP = entry.method === 0
+      ? Promise.resolve(comp.buffer.slice(comp.byteOffset, comp.byteOffset + comp.byteLength))
+      : new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return rawP.then(function (raw) {
+      return /\.fit$/i.test(entry.name) ? parseFitRoute(raw) : parseXmlRoute(dec.decode(raw));
+    }).catch(function () { return []; });
+  }
+  function captureRouteFromFile(file) {
+    if (!file) return;
+    file.arrayBuffer().then(function (buf) {
+      var name = (file.name || '').toLowerCase();
+      var head = new TextDecoder().decode(new Uint8Array(buf.slice(0, 16)));
+      if (/\.zip$/.test(name) || head.indexOf('PK') === 0) return parseZipRoute(buf);
+      if (/\.fit$/.test(name) || head.indexOf('.FIT') !== -1) return parseFitRoute(buf);
+      return parseXmlRoute(new TextDecoder().decode(buf));
+    }).then(function (pts) {
+      if (pts && pts.length > 1) {
+        step2.route = downsample(pts, 700);
+        step2.sig = '';
+        if (step2.active) renderStep2();
+      }
+    }).catch(function () {});
+  }
+  function routeSvg() {
+    var pts = step2.route;
+    if (!pts || pts.length < 2) {
+      return '<svg viewBox="0 0 360 215" preserveAspectRatio="none">' +
+        '<path d="M40 188 C110 145 95 102 185 86 S305 44 328 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
+    }
+    var meanLat = pts.reduce(function (a, q) { return a + q[0]; }, 0) / pts.length;
+    var kx = Math.cos(meanLat * Math.PI / 180);
+    var xs = pts.map(function (q) { return q[1] * kx; });
+    var ys = pts.map(function (q) { return -q[0]; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var W = 360, H = 215, pad = 26;
+    var scale = Math.min((W - pad * 2) / Math.max(maxX - minX, 1e-9), (H - pad * 2) / Math.max(maxY - minY, 1e-9));
+    var ox = (W - (maxX - minX) * scale) / 2, oy = (H - (maxY - minY) * scale) / 2;
+    var xy = pts.map(function (q, i) {
+      return [ox + (xs[i] - minX) * scale, oy + (ys[i] - minY) * scale];
+    });
+    var dAttr = xy.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+    var a = xy[0], b = xy[xy.length - 1];
+    return '<svg viewBox="0 0 360 215">' +
+      '<path d="' + dAttr + '" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="' + dAttr + '" fill="none" stroke="#f97316" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + a[0].toFixed(1) + '" cy="' + a[1].toFixed(1) + '" r="6" fill="#22c55e" stroke="#fff" stroke-width="2.5"/>' +
+      '<circle cx="' + b[0].toFixed(1) + '" cy="' + b[1].toFixed(1) + '" r="6" fill="#2b2b28" stroke="#fff" stroke-width="2.5"/></svg>';
+  }
+
   function buildStep2() {
     if (step2El) return;
     step2El = document.createElement('div');
@@ -900,9 +1067,9 @@
       '<div class="wrap">' +
       '<div class="steps"></div>' +
       '<div class="kicker"></div>' +
-      '<h1></h1><div class="date"></div>' +
-      '<div class="map"><svg viewBox="0 0 360 215" preserveAspectRatio="none">' +
-      '<path d="M40 188 C110 145 95 102 185 86 S305 44 328 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>' +
+      '<div class="name-row"><input class="name-input" id="ux-s2-name" type="text" autocomplete="off">' +
+      '<span class="name-edit"></span></div><div class="date"></div>' +
+      '<div class="map"><div class="route-host"></div>' +
       '<div class="hud"><span class="hud-l"></span><span class="hud-r"></span></div></div>' +
       '<div class="stats"></div>' +
       '<div class="spacer"></div>' +
@@ -922,10 +1089,39 @@
       }
       fileInp.value = '';
     });
+    var nameInp = step2El.querySelector('#ux-s2-name');
+    nameInp.addEventListener('input', function () { step2.customName = nameInp.value; });
     step2El.querySelector('#ux-s2-next').addEventListener('click', function () {
+      var name = (step2.customName || '').trim();
+      var orig = step2.data && step2.data.name;
       step2El.classList.remove('show');
-      navigateApp('/flyover');
-      injectStep2Photos();
+      if (name && name !== orig) {
+        // Apply through the app's own Activity name field on Check, so the
+        // preview title card and export filename use the edited name.
+        navigateApp('/check');
+        var tries = 0;
+        (function applyName() {
+          var inp = [].slice.call(document.querySelectorAll('input')).filter(function (x) { return x.type === 'text' && x.id !== 'ux-s2-name'; })[0];
+          if (inp) {
+            inp.focus();
+            inp.select();
+            if (!document.execCommand('insertText', false, name)) {
+              var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+              setter.call(inp, name);
+              inp.dispatchEvent(new Event('input', { bubbles: true }));
+              inp.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            inp.blur();
+            setTimeout(function () { navigateApp('/flyover'); injectStep2Photos(); }, 450);
+            return;
+          }
+          if (++tries < 20) setTimeout(applyName, 250);
+          else { navigateApp('/flyover'); injectStep2Photos(); }
+        })();
+      } else {
+        navigateApp('/flyover');
+        injectStep2Photos();
+      }
     });
     step2El.querySelector('#ux-s2-home').addEventListener('click', function () {
       resetStep2();
@@ -966,7 +1162,8 @@
     buildStep2();
     scrapeStep2();
     var d = step2.data || {};
-    var sig = [lang, d.name, d.date, d.dist, d.time, d.hr, step2.photos.length].join('|');
+    var sig = [lang, d.name, d.date, d.dist, d.time, d.hr, step2.photos.length,
+      step2.route ? step2.route.length : 0].join('|');
     if (sig === step2.sig) return;
     step2.sig = sig;
     var labels = lang === 'zh' ? ['首頁', '載入', '預覽', '匯出'] : ['Home', 'Load', 'Preview', 'Export'];
@@ -979,14 +1176,21 @@
     });
     step2El.querySelector('.steps').innerHTML = stepsHtml;
     step2El.querySelector('.kicker').textContent = t('STEP 2 · 載入完成', 'STEP 2 · LOADED');
-    step2El.querySelector('h1').textContent = d.name || t('活動已載入', 'Activity loaded');
+    var nameInp2 = step2El.querySelector('#ux-s2-name');
+    if (document.activeElement !== nameInp2) {
+      nameInp2.value = step2.customName || d.name || '';
+      nameInp2.placeholder = t('活動名稱', 'Activity name');
+    }
+    step2El.querySelector('.name-edit').textContent = t('✎ 可編輯', '✎ edit');
+    step2El.querySelector('.route-host').innerHTML = routeSvg();
     var date = (d.date || '');
     if (lang === 'zh') {
       date = date.replace(/Running/g, '跑步').replace(/Cycling/g, '騎行')
         .replace(/Sample data/g, '範例資料').replace(/Hiking/g, '健行');
     }
     step2El.querySelector('.date').textContent = date;
-    step2El.querySelector('.hud-l').textContent = t('路線', 'Route');
+    step2El.querySelector('.hud-l').textContent = step2.route
+      ? t('● 起點　● 終點', '● start　● finish') : t('路線示意', 'Route sketch');
     step2El.querySelector('.hud-r').textContent = d.dist || '';
     var stats = [];
     if (d.dist) stats.push([d.dist, t('距離', 'DISTANCE')]);
@@ -1056,6 +1260,15 @@
       step2El.classList.remove('show');
     }
   }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[download]');
+    var name = (step2.customName || '').trim();
+    if (a && name) {
+      var ext = (a.getAttribute('download').match(/\.[a-z0-9]+$/i) || ['.mp4'])[0];
+      a.setAttribute('download', name.replace(/[\\/:*?"<>|]/g, ' ').trim() + ext);
+    }
+  }, true);
 
   /* ---------- export preparing/failure state ---------- */
   var exportState = null;

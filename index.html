@@ -53,6 +53,8 @@ h2{font-size:17px!important}
 #landing .sub{font-size:11.5px;line-height:1.75;opacity:.65;font-weight:300}
 #landing .card{height:230px;border-radius:22px;position:relative;overflow:hidden;margin-top:26px;box-shadow:0 14px 32px rgba(60,80,65,.20);background:radial-gradient(130% 95% at 25% 0%,#d7e4d2,#a9c0a4 40%,#74917c 75%,#52705e 100%);cursor:pointer;border:0;padding:0;width:100%}
 #landing .card svg{position:absolute;inset:0;width:100%;height:100%}
+#landing .card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+#landing .badge{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.45);color:#fff;font-size:10px;padding:4px 9px;border-radius:999px;letter-spacing:.08em}
 #landing .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font-size:14px;color:#2b2b28}
 #landing .hud{position:absolute;left:14px;right:14px;bottom:12px;color:#fff;font-size:10px;display:flex;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.45)}
 #landing .spacer{flex:1;min-height:44px}
@@ -65,8 +67,8 @@ h2{font-size:17px!important}
     <h1>路線，變成影片。</h1>
     <div class="sub">上傳 .fit / .gpx，自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。</div>
     <button class="card" id="landing-sample" aria-label="看範例效果">
-      <svg viewBox="0 0 360 230" preserveAspectRatio="none"><path d="M40 200 C110 155 95 110 185 92 S305 48 328 22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-      <span class="play">▶</span>
+      <video id="landing-video" muted loop playsinline autoplay preload="auto" aria-label="範例飛越影片"></video>
+      <span class="badge">範例影片</span>
       <span class="hud"><span>範例效果</span><span>點此看範例飛越</span></span>
     </button>
     <div class="spacer"></div>
@@ -74,11 +76,14 @@ h2{font-size:17px!important}
     <button class="ghost" id="landing-sample2">先看範例路線</button>
   </div>
 </div>
+<script src="./demo-data.js"></script>
 <script>
 (function(){
+  var vid=document.getElementById('landing-video');
+  if(vid&&window.__DEMO_VIDEO__){vid.src=window.__DEMO_VIDEO__;var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){});}
   var landing=document.getElementById('landing');
   function isHome(){return /\/garmin-route-animator\/?$/.test(location.pathname)||location.pathname==='/';}
-  function sync(){landing.classList.toggle('show',isHome());}
+  function sync(){var show=isHome();landing.classList.toggle('show',show);if(vid){if(show&&vid.paused){var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){});}else if(!show&&!vid.paused)vid.pause();}}
   sync();setInterval(sync,400);window.addEventListener('popstate',sync);
   function clickApp(re){
     var btns=[].slice.call(document.querySelectorAll('button'));
