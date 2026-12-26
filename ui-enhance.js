@@ -47,6 +47,32 @@
   var lang = 'zh';
   try { lang = localStorage.getItem('rv:lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
   function t(zh, en) { return lang === 'zh' ? zh : en; }
+  /* Segment pause (?v=19): seconds held at each segment boundary.
+     Read by the patched timeline builder in lengths-*.js via
+     window.__uxSegPause / __uxSegBounds (distance fractions), so
+     preview and export share the same pause. */
+  var SEG_PAUSE_OPTIONS = [0, 1, 1.5, 2, 3];
+  var segPause = 1.5;
+  try {
+    var sp = parseFloat(localStorage.getItem('ux:segPause'));
+    if (SEG_PAUSE_OPTIONS.indexOf(sp) !== -1) segPause = sp;
+  } catch (e) {}
+  window.__uxSegPause = segPause;
+  window.__uxSegBounds = [];
+  function setSegPause(v) {
+    segPause = v;
+    window.__uxSegPause = v;
+    try { localStorage.setItem('ux:segPause', String(v)); } catch (e) {}
+  }
+  function rebuildTimeline() {
+    // The app rebuilds its timeline on container resize; nudge the
+    // frame width by 1px and back so a pause change takes effect
+    // without re-feeding the merged file.
+    var frame = document.querySelector('[data-map] > div');
+    if (!frame) return;
+    frame.classList.add('ux-rebuild');
+    setTimeout(function () { frame.classList.remove('ux-rebuild'); }, 350);
+  }
 
   var DICT = {
     'Activity Visualizer': '路線動畫',
@@ -513,7 +539,23 @@
     '[data-ux-collapse] input[type="range"],main fieldset input[type="range"]{width:100%;accent-color:#2b2b28}',
     '[data-ux-collapse] p,main fieldset p{font-size:11px!important;line-height:1.65!important;color:rgba(43,43,40,.58)!important}',
     '[data-ux-collapse] [role="group"],main fieldset [role="group"]{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important}',
-    '[data-ux-collapse] [role="group"]>button:not(.ux-has-thumb),main fieldset [role="group"]>button:not(.ux-has-thumb){flex:1 1 21%}'
+    '[data-ux-collapse] [role="group"]>button:not(.ux-has-thumb),main fieldset [role="group"]>button:not(.ux-has-thumb){flex:1 1 21%}',
+    /* Preview frame alignment + scroll stability (?v=19): the app sizes
+       the portrait frame from dvh, so on iOS the frame was narrower
+       than its card (black side bars, title card misaligned with the
+       map) and every Safari toolbar show/hide resized it, rebuilding
+       the timeline and making the preview jump while scrolling.
+       Pin the frame to the card width; aspect-ratio still applies. */
+    'html{overflow-anchor:none}',
+    '[data-map]>div{width:100%!important;max-width:100%!important;margin-left:auto;margin-right:auto}',
+    '[data-map]>div.ux-rebuild{width:calc(100% - 1px)!important}',
+    /* Segment pause option (?v=19) */
+    '.ux-pause-group{margin-top:14px}',
+    '.ux-pause-group .lbl{font-size:11px;font-weight:500;letter-spacing:.10em;color:rgba(43,43,40,.55);margin-bottom:8px}',
+    '.ux-pause-group .opts{display:flex;gap:6px}',
+    '.ux-pause-group button{flex:1;min-height:36px;padding:8px 4px;border-radius:999px;background:#f4f4f2;border:1px solid transparent;color:rgba(43,43,40,.72);font-size:12px;font-weight:400;cursor:pointer;font-family:inherit}',
+    '.ux-pause-group button[aria-pressed="true"]{background:#2b2b28;color:#fff;font-weight:500}',
+    '#ux-step2 .ux-pause-group{margin-top:22px}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
@@ -698,6 +740,78 @@
     }
   }
 
+  /* ---------- Segment pause option (?v=19) ---------- */
+  function pauseGroupHtml() {
+    return '<div class="lbl">' + t('段間停頓', 'Pause between parts') + '</div>' +
+      '<div class="opts" role="group" aria-label="' +
+      t('段間停頓', 'Pause between parts') + '">' +
+      SEG_PAUSE_OPTIONS.map(function (v) {
+        return '<button type="button" data-ux-pause="' + v + '" aria-pressed="' +
+          (v === segPause) + '">' +
+          (v === 0 ? t('不停頓', 'None') : v + t(' 秒', ' s')) + '</button>';
+      }).join('') + '</div>';
+  }
+  function paintPauseGroups() {
+    document.querySelectorAll('.ux-pause-group').forEach(function (g) {
+      g.innerHTML = pauseGroupHtml();
+    });
+    // Re-mark a staged pause change after repaint (language toggle).
+    pendingSettings.forEach(function (p) {
+      if (p.kind !== 'pause') return;
+      document.querySelectorAll(
+        '[data-ux-collapse] .ux-pause-group button[data-ux-pause="' + p.value + '"]'
+      ).forEach(function (b) { b.classList.add('ux-pending'); p.el = b; });
+    });
+  }
+  function syncPauseLang() {
+    var g = document.querySelector('.ux-pause-group .lbl');
+    if (!g) return;
+    var want = t('段間停頓', 'Pause between parts');
+    if (g.textContent !== want) paintPauseGroups();
+  }
+  function ensureFlyoverPause() {
+    var grid = settingsGrid();
+    if (!grid || appPath() !== '/flyover') return;
+    if (!multi.active || multi.segments.length < 2) return;
+    if (grid.querySelector('.ux-pause-group')) return;
+    var host = document.createElement('div');
+    host.className = 'ux-pause-group';
+    host.setAttribute('data-ux', 'seg-pause');
+    host.innerHTML = pauseGroupHtml();
+    var section = grid.querySelector('section');
+    if (section) section.appendChild(host); else grid.appendChild(host);
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('button[data-ux-pause]');
+    if (!btn) return;
+    var v = parseFloat(btn.getAttribute('data-ux-pause'));
+    if (btn.closest('#ux-step2')) {
+      setSegPause(v);
+      paintPauseGroups();
+      return;
+    }
+    if (appPath() !== '/flyover') return;
+    e.preventDefault(); e.stopPropagation();
+    if (v === segPause) {
+      pendingSettings = pendingSettings.filter(function (p) { return p.kind !== 'pause'; });
+      clearPendingMarks();
+      pendingSettings.forEach(function (p) {
+        var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
+        if (mark && mark.classList) mark.classList.add('ux-pending');
+      });
+      renderConfirmBar();
+      return;
+    }
+    pendingSettings = pendingSettings.filter(function (p) { return p.kind !== 'pause'; });
+    pendingSettings.push({ kind: 'pause', el: btn, value: v });
+    clearPendingMarks();
+    pendingSettings.forEach(function (p) {
+      var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
+      if (mark && mark.classList) mark.classList.add('ux-pending');
+    });
+    renderConfirmBar();
+  }, true);
+
   /* ---------- Settings confirm (2026-12-26) ----------
      Step 3 setting changes stage instead of applying immediately, so the
      preview does not reload on every tap. Confirm replays the staged
@@ -762,7 +876,8 @@
       }
       var it = items[i++];
       try {
-        if (it.kind === 'button') it.el.click();
+        if (it.kind === 'pause') { setSegPause(it.value); paintPauseGroups(); rebuildTimeline(); }
+        else if (it.kind === 'button') it.el.click();
         else if (it.kind === 'check') { if (it.el.checked !== it.value) it.el.click(); }
         else if (it.kind === 'value') setNativeValue(it.el, it.value);
       } catch (e) {}
@@ -1393,6 +1508,7 @@
       '<div class="hud"><span class="hud-l"></span><span class="hud-r"></span></div></div>' +
       '<div class="stats"></div>' +
       '<div class="seg-list" id="ux-m-list"></div>' +
+      '<div class="ux-pause-group" id="ux-m-pause" data-ux="seg-pause" style="display:none"></div>' +
       '<div class="m-note" id="ux-m-note"></div>' +
       '<div class="spacer"></div>' +
       '<button type="button" class="secondary" id="ux-m-add"></button>' +
@@ -1562,7 +1678,7 @@
     }).join(',');
     var sig = [lang, multi.active, d.name, d.date, d.dist, d.time, d.hr,
       step2.photos.length, step2.route ? step2.route.length : 0,
-      segSig, multi.mergedName].join('|');
+      segSig, multi.mergedName, segPause].join('|');
     if (sig === step2.sig) return;
     // Do not clobber a label/name the user is typing in.
     var ae = document.activeElement;
@@ -1610,6 +1726,9 @@
         return '<div class="s"><div class="v">' + x[0] + '</div><div class="l">' + x[1] + '</div></div>';
       }).join('');
       renderMultiList();
+      var pauseEl = step2El.querySelector('#ux-m-pause');
+      pauseEl.style.display = '';
+      pauseEl.innerHTML = pauseGroupHtml();
       note.textContent = t(
         '播放時依序連續飛越，段與段之間會顯示下一段標籤卡。' +
         (multi.shifted
@@ -1649,6 +1768,7 @@
         return '<div class="s"><div class="v">' + x[0] + '</div><div class="l">' + x[1] + '</div></div>';
       }).join('');
       step2El.querySelector('#ux-m-list').innerHTML = '';
+      step2El.querySelector('#ux-m-pause').style.display = 'none';
       note.textContent = '';
       addBtn.textContent = t('＋ 加入另一段路線（合併多段）', '＋ Add another route (merge)');
       addBtn.style.display = multi.segments.length ? '' : 'none';
@@ -1782,6 +1902,7 @@
       boundaries: [], totalWeight: 0, shifted: false };
     var card = document.getElementById('ux-seg-card');
     if (card) card.classList.remove('show');
+    window.__uxSegBounds = [];
     publishMulti();
   }
   function publishMulti() {
@@ -1789,7 +1910,7 @@
       window.__uxMulti = {
         active: multi.active, mergedName: multi.mergedName,
         manualOrder: multi.manualOrder, shifted: multi.shifted,
-        overlayIdx: multi.overlayIdx, boundaries: multi.boundaries.slice(),
+        overlayIdx: multi.overlayIdx, boundaries: multi.boundaries.slice(), segPause: segPause,
         awaitFlyover: multi.awaitFlyover, photos: step2.photos.length,
         photosInjected: step2.injected,
         segments: multi.segments.map(function (s) {
@@ -2142,6 +2263,15 @@
     total = acc || 1;
     multi.boundaries = bounds.map(function (x) { return x / total; });
     multi.totalWeight = total;
+    // Distance fractions for the timeline pause patch (?v=19).
+    var totDist = multi.segments.reduce(function (a, sg) { return a + sg.dist; }, 0) || 1;
+    var accD = 0, distBounds = [];
+    multi.segments.forEach(function (sg, i) {
+      if (i > 0) distBounds.push(accD / totDist);
+      accD += sg.dist;
+    });
+    window.__uxSegBounds = multi.segments.length > 1 ? distBounds : [];
+    window.__uxSegPause = segPause;
     publishMulti();
   }
   function canPreserveTimes() {
@@ -2548,6 +2678,8 @@
         }
         renderProgress();
         renderTileProgress();
+        ensureFlyoverPause();
+        syncPauseLang();
         renderConfirmBar();
       } catch (e) { /* enhance layer must never break the app */ }
       observer.observe(document.body, { childList: true, subtree: true, characterData: true });
