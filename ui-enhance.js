@@ -504,6 +504,19 @@
     'label.ux-staged-off{opacity:.55}',
     'input.ux-staged-sel{outline:2px solid #2b2b28;outline-offset:2px}',
     'input[aria-label="Playback position"]{touch-action:none}',
+    '.ux-simple-hide{display:none!important}',
+    '.ux-collapse-hidden{opacity:0!important;pointer-events:none!important;position:relative;z-index:-1}',
+    '.ux-simple-panel{background:#fff;border:1px solid rgba(43,43,40,.09);border-radius:20px;padding:16px;margin:8px 0;box-shadow:0 8px 24px rgba(60,80,65,.07)}',
+    '.ux-simple-panel .lbl{font-size:11px;font-weight:500;letter-spacing:.10em;color:rgba(43,43,40,.55);margin:14px 0 6px}',
+    '.ux-simple-panel .lbl:first-child{margin-top:0}',
+    '.ux-simple-panel .opts{display:flex;flex-direction:column;gap:2px;background:#fdfdfc;border:1px solid rgba(43,43,40,.09);border-radius:16px;padding:6px}',
+    '.ux-simple-panel .opts>button{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#2b2b28;font-size:12.5px;text-align:left;cursor:pointer;font-family:inherit}',
+    '.ux-simple-panel .opts>button.on{background:#f0f0ed;font-weight:500}',
+    '.ux-simple-panel .ux-check{width:20px;height:20px;flex:none;border:1.5px solid rgba(43,43,40,.35);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent}',
+    '.ux-simple-panel button.on .ux-check{background:#2b2b28;border-color:#2b2b28;color:#fff}',
+    '.ux-simple-panel .ux-thumb{width:46px;height:30px;flex:none;border-radius:6px;overflow:hidden}',
+    '.ux-simple-panel .ux-thumb svg{width:100%;height:100%;display:block}',
+    '.ux-simple-panel .photos-btn{width:100%;padding:13px;border-radius:999px;border:1px solid rgba(43,43,40,.16);background:#fff;color:#2b2b28;font-size:13px;cursor:pointer;font-family:inherit}',
     /* Multi-route merge (?v=15) */
     '#ux-step2 .seg-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}',
     '#ux-step2 .seg{display:flex;gap:12px;background:#fff;border:1px solid rgba(43,43,40,.10);border-radius:18px;padding:12px}',
@@ -831,9 +844,18 @@
     btn.className = 'ux-toggle';
     btn.setAttribute('data-ux', 'toggle-' + key);
     target.before(btn);
+    // Simple release (?v=25): the app's full settings stay hidden;
+    // the toggle opens our panel with only the released options.
+    var panel = document.createElement('div');
+    panel.className = 'ux-simple-panel';
+    panel.setAttribute('data-ux', 'simple-' + key);
+    btn.after(panel);
+    panel.addEventListener('click', function (e) { simplePanelClick(key, e); });
     function paint() {
       var open = !!openState[key];
-      target.style.display = open ? '' : 'none';
+      target.style.display = '';
+      target.classList.add('ux-collapse-hidden');
+      panel.style.display = open ? '' : 'none';
       btn.innerHTML = '<span>' + (key === 'export' ? t('選項', 'Options') : t('設定', 'Settings')) + '</span><span class="chev">' +
         (open ? t('收起 ▴', 'Hide ▴') : t('展開 ▾', 'Show ▾')) + '</span>';
     }
@@ -877,7 +899,7 @@
     pendingSettings.forEach(function (p) {
       if (p.kind !== 'pause') return;
       document.querySelectorAll(
-        '[data-ux-collapse] .ux-pause-group button[data-ux-pause="' + p.value + '"]'
+        '.ux-pause-group button[data-ux-pause="' + p.value + '"]'
       ).forEach(function (b) { p.el = b; });
     });
     paintPending();
@@ -922,6 +944,134 @@
     paintPending();
     renderConfirmBar();
   }, true);
+
+  /* ---------- Simple release (?v=25) ----------
+     Only three options are released: map style, photos, and the
+     pause between parts. The app's full settings grid/fieldset stays
+     collapsed and hidden; the toggle opens this panel instead, and
+     taps are forwarded to the app's own buttons (flyover taps still
+     stage until confirmed). Complex options keep app defaults
+     (9:16, default playback length, …) for a later release. */
+  var MAP_STYLES = [
+    ['Night Run', '夜跑'], ['Golden Hour', '黃金時刻'],
+    ['Editorial', '編輯風'], ['Satellite', '衛星'], ['Noir', '黑白'],
+    ['Blue Hour', '藍調時刻'], ['Blueprint', '藍圖']
+  ];
+  function appMapButtons(key) {
+    var root = key === 'export'
+      ? document.querySelector('main fieldset')
+      : settingsGrid();
+    if (!root) return [];
+    var g = root.querySelector('[role="group"][aria-label="Map style"]');
+    return g ? [].slice.call(g.querySelectorAll(':scope > button')) : [];
+  }
+  function stagedMapIndex() {
+    for (var i = 0; i < pendingSettings.length; i++) {
+      var p = pendingSettings[i];
+      if (p.kind !== 'button') continue;
+      var g = p.el.closest && p.el.closest('[role="group"]');
+      if (g && g.getAttribute('aria-label') === 'Map style') {
+        return [].slice.call(g.querySelectorAll(':scope > button')).indexOf(p.el);
+      }
+    }
+    return -1;
+  }
+  function simplePanelHtml(key) {
+    var btns = appMapButtons(key);
+    var pressed = btns.findIndex(function (x) {
+      return x.getAttribute('aria-pressed') === 'true';
+    });
+    var staged = key === 'flyover' ? stagedMapIndex() : -1;
+    var on = staged >= 0 ? staged : pressed;
+    var html = '<div class="lbl">' + t('地圖風格', 'Map style') + '</div><div class="opts">';
+    MAP_STYLES.forEach(function (m, i) {
+      var label = lang === 'zh' ? m[1] : m[0];
+      html += '<button type="button" data-ux-map="' + i + '"' +
+        (i === on ? ' class="on"' : '') + '><span class="ux-check">✓</span>' +
+        '<span class="ux-thumb">' + (thumbSvg(label) || '') + '</span>' +
+        '<span>' + label + '</span></button>';
+    });
+    html += '</div>';
+    if (key === 'flyover' && multi.active && multi.segments.length >= 2) {
+      html += '<div class="ux-pause-group" data-ux="seg-pause">' +
+        pauseGroupHtml() + '</div>';
+    }
+    html += '<div class="lbl">' + t('照片', 'Photos') + '</div>' +
+      '<button type="button" class="photos-btn" data-ux-photos="1">' +
+      (step2.photos.length
+        ? t('加入照片（已選 ' + step2.photos.length + ' 張）',
+            'Add photos (' + step2.photos.length + ' selected)')
+        : t('加入照片', 'Add photos')) + '</button>';
+    return html;
+  }
+  function paintSimplePanels() {
+    // The app's settings must stay laid out at full height or the
+    // multi-route export page never mounts (verified ?v=25); keep
+    // them transparent and pull following content up over them.
+    document.querySelectorAll('[data-ux-collapse]').forEach(function (el) {
+      var h = el.offsetHeight;
+      if (h && Math.abs((parseFloat(el.style.marginBottom) || 0) + h) > 2) {
+        el.style.marginBottom = (-h) + 'px';
+      }
+    });
+    document.querySelectorAll('.ux-simple-panel').forEach(function (panel) {
+      var key = panel.getAttribute('data-ux') === 'simple-export'
+        ? 'export' : 'flyover';
+      if (panel.style.display === 'none') return;
+      var sig = [key, lang, segPause, step2.photos.length,
+        multi.active && multi.segments.length,
+        appMapButtons(key).map(function (x) {
+          return x.getAttribute('aria-pressed') === 'true' ? '1' : '0';
+        }).join(''),
+        key === 'flyover' ? stagedMapIndex() : -1,
+        pendingSettings.some(function (p) { return p.kind === 'pause'; })
+          ? pendingSettings.filter(function (p) { return p.kind === 'pause'; })[0].value
+          : ''].join('|');
+      if (panel._uxSig === sig) return;
+      panel._uxSig = sig;
+      panel.innerHTML = simplePanelHtml(key);
+      // Rebind staged pause element after rebuild.
+      pendingSettings.forEach(function (p) {
+        if (p.kind !== 'pause') return;
+        var nb = panel.querySelector(
+          'button[data-ux-pause="' + p.value + '"]');
+        if (nb) p.el = nb;
+      });
+      paintPending();
+    });
+  }
+  function simplePanelClick(key, e) {
+    var mapBtn = e.target.closest && e.target.closest('button[data-ux-map]');
+    if (mapBtn) {
+      var appBtn = appMapButtons(key)[Number(mapBtn.getAttribute('data-ux-map'))];
+      if (appBtn) appBtn.click(); // flyover: staging intercept catches it
+      setTimeout(paintSimplePanels, 60);
+      return;
+    }
+    var photosBtn = e.target.closest && e.target.closest('button[data-ux-photos]');
+    if (!photosBtn) return;
+    if (key === 'export') {
+      var fs = document.querySelector('main fieldset');
+      var add = fs && [].slice.call(fs.querySelectorAll('button')).filter(
+        function (x) { return /加入照片|Add photos/.test(x.innerText || ''); })[0];
+      if (add) add.click();
+      return;
+    }
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*,.heic,.heif';
+    inp.multiple = true;
+    inp.addEventListener('change', function () {
+      if (inp.files && inp.files.length) {
+        step2.photos = step2.photos.concat([].slice.call(inp.files));
+        injectStep2Photos();
+        showToast(t('已加入 ' + inp.files.length + ' 張照片',
+          'Added ' + inp.files.length + ' photo(s)'), false);
+        paintSimplePanels();
+      }
+    });
+    inp.click();
+  }
 
   /* ---------- Settings confirm (2026-12-26) ----------
      Step 3 setting changes stage instead of applying immediately, so the
@@ -2893,7 +3043,7 @@
         }
         renderProgress();
         renderTileProgress();
-        ensureFlyoverPause();
+        paintSimplePanels();
         syncPauseLang();
         renderConfirmBar();
       } catch (e) { /* enhance layer must never break the app */ }
