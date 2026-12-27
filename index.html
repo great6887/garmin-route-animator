@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><base href="/garmin-route-animator/">
+    <meta charset="UTF-8" />
+    <script>try{var u=new URL(location.href);if(u.searchParams.has("v")){u.searchParams.delete("v");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}}catch(e){}</script><base href="/garmin-route-animator/">
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -19,7 +20,7 @@
     <link rel="dns-prefetch" href="https://server.arcgisonline.com" />
     <title>Activity Visualizer</title>
     <!-- DEM 404 fallback: synthesize missing high-zoom Mapterhorn tiles so map load cannot hang. -->
-    <script src="./dem-fallback.js"></script>
+    <script src="./dem-fallback.js?h=890d89e99d"></script>
     <script>
       // Apply a saved light/dark choice before first paint.
       try {
@@ -27,7 +28,7 @@
         if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
     </script>
-    <script src="./ui-enhance.js"></script>
+    <script src="./ui-enhance.js?h=cfb45d67df"></script>
     <script type="module" crossorigin src="./assets/index-BpU8OtNM.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-hePW80VL.js">
     <link rel="modulepreload" crossorigin href="./assets/react-DdtXFhAH.js">
@@ -76,7 +77,7 @@ h2{font-size:17px!important}
     <button class="ghost" id="landing-sample2">先看範例路線</button>
   </div>
 </div>
-<script src="./demo-data.js"></script>
+<script src="./demo-data.js?h=f325a3b0d5"></script>
 <script>
 (function(){
   var vid=document.getElementById('landing-video');

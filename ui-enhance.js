@@ -9,6 +9,56 @@
 (function () {
   'use strict';
 
+
+  /* ---------- clean URL + silent update check ----------
+     Public URL carries no version parameter. Asset URLs use an opaque
+     content hash (set in index.html); if a fresh index.html points at a
+     different hash than the one running, offer a one-tap reload so nobody
+     stays on a stale cached build. */
+  try {
+    var __u = new URL(location.href);
+    if (__u.searchParams.has('v')) {
+      __u.searchParams.delete('v');
+      history.replaceState(history.state, '', __u.pathname + __u.search + __u.hash);
+    }
+  } catch (e) {}
+  var __build = '';
+  try {
+    var __cs = document.currentScript;
+    if (__cs && __cs.src) __build = new URL(__cs.src).searchParams.get('h') || '';
+  } catch (e) {}
+  var __updateShown = false;
+  function __checkUpdate() {
+    if (!__build || __updateShown) return;
+    origFetch(new URL('index.html', document.baseURI).href, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        var m = html.match(/ui-enhance\.js\?h=([a-z0-9]+)/);
+        if (!m || m[1] === __build || __updateShown) return;
+        __updateShown = true;
+        var en = false;
+        try { en = localStorage.getItem('rv:lang') === 'en'; } catch (e) {}
+        var bar = document.createElement('div');
+        bar.id = 'ux-update-bar';
+        bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:100000;background:#2b2b28;color:#fdfdfc;border-radius:999px;padding:9px 10px 9px 18px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:300;box-shadow:0 8px 28px rgba(0,0,0,.22);max-width:calc(100vw - 32px)';
+        var txt = document.createElement('span');
+        txt.textContent = en ? 'A new version is available' : '有新版本可用';
+        var btn = document.createElement('button');
+        btn.textContent = en ? 'Update' : '更新';
+        btn.style.cssText = 'background:#fdfdfc;color:#2b2b28;border:0;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;cursor:pointer';
+        btn.onclick = function () { location.reload(); };
+        var x = document.createElement('button');
+        x.textContent = '\u00d7'; x.setAttribute('aria-label', en ? 'Dismiss' : '關閉');
+        x.style.cssText = 'background:none;border:0;color:#fdfdfc;font-size:16px;cursor:pointer;padding:2px 6px';
+        x.onclick = function () { bar.remove(); };
+        bar.appendChild(txt); bar.appendChild(btn); bar.appendChild(x);
+        document.body.appendChild(bar);
+      }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(__checkUpdate, 4000); });
+  else setTimeout(__checkUpdate, 4000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) __checkUpdate(); });
+
   /* ---------- 5. Sample preload + fetch cache (register first) ---------- */
   var sampleCache = null; // Promise<string>
   var origFetch = window.fetch.bind(window);
@@ -47,7 +97,7 @@
   var lang = 'zh';
   try { lang = localStorage.getItem('rv:lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
   function t(zh, en) { return lang === 'zh' ? zh : en; }
-  /* Segment pause (?v=19): seconds held at each segment boundary.
+  /* Segment pause : seconds held at each segment boundary.
      Read by the patched timeline builder in lengths-*.js via
      window.__uxSegPause / __uxSegBounds (distance fractions), so
      preview and export share the same pause. */
@@ -58,7 +108,7 @@
     if (SEG_PAUSE_OPTIONS.indexOf(sp) !== -1) segPause = sp;
   } catch (e) {}
   window.__uxSegPause = segPause;
-  /* Total time cap (?v=27): user sets a TOTAL video length limit
+  /* Total time cap : user sets a TOTAL video length limit
      (opening + route + photo cards + pauses + ending), not the route
      playback time. The patched timeline builder in lengths-*.js reads
      window.__uxTotalCap (seconds, 0 = unlimited) and allocates:
@@ -528,7 +578,7 @@
     '#ux-confirm .btns{display:flex;gap:10px}',
     '#ux-confirm .cancel{flex:1;background:#fff;color:#2b2b28;border:1px solid rgba(43,43,40,.18);padding:12px;border-radius:999px;font-size:13px;cursor:pointer}',
     '#ux-confirm .apply{flex:2;background:#2b2b28;color:#fff;border:0;padding:12px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer}',
-    /* Staged setting (?v=20): paint the new choice as selected right
+    /* Staged setting : paint the new choice as selected right
        away and the old one as unselected -- no pending dot. The preview
        still waits for confirm. */
     'html body button.ux-has-thumb.ux-staged-sel{background:#f0f0ed!important;border:2px solid #2b2b28!important;padding:7px 5px 6px!important;font-weight:500!important}',
@@ -545,7 +595,7 @@
     '.ux-simple-panel .lbl{font-size:11px;font-weight:500;letter-spacing:.10em;color:rgba(43,43,40,.55);margin:14px 0 6px}',
     '.ux-simple-panel .lbl:first-child{margin-top:0}',
     '.ux-simple-panel .opts{display:flex;flex-direction:column;gap:2px;background:#fdfdfc;border:1px solid rgba(43,43,40,.09);border-radius:16px;padding:6px}',
-    /* ?v=26 alignment: fixed columns, all left-aligned. The thumb
+    /* alignment: fixed columns, all left-aligned. The thumb
        must reset the old centred-thumbnail margin (0 auto 5px) or
        the three columns spread across the row. */
     '.ux-simple-panel .opts>button{display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%;height:46px;min-height:46px;box-sizing:border-box;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#2b2b28;font-size:12.5px;text-align:left;cursor:pointer;font-family:inherit}',
@@ -564,7 +614,7 @@
     '.ux-cap-est{font-size:11.5px;color:rgba(43,43,40,.62);padding:2px 10px 8px;font-variant-numeric:tabular-nums}',
     '.ux-cap-off{opacity:.55}',
     '.ux-simple-panel .photos-btn{width:100%;padding:13px;border-radius:999px;border:1px solid rgba(43,43,40,.16);background:#fff;color:#2b2b28;font-size:13px;cursor:pointer;font-family:inherit}',
-    /* Multi-route merge (?v=15) */
+    /* Multi-route merge  */
     '#ux-step2 .seg-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}',
     '#ux-step2 .seg{display:flex;gap:12px;background:#fff;border:1px solid rgba(43,43,40,.10);border-radius:18px;padding:12px}',
     '#ux-step2 .seg-thumb{width:72px;height:48px;border-radius:10px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(43,43,40,.08)}',
@@ -589,7 +639,7 @@
     '#ux-seg-card .eyebrow{font-size:10px;letter-spacing:.18em;opacity:.72;font-weight:500}',
     '#ux-seg-card .title{font-size:17px;font-weight:500;line-height:1.35;margin-top:6px;word-break:break-word}',
     '#ux-seg-card .sub{font-size:11.5px;opacity:.75;margin-top:6px;font-variant-numeric:tabular-nums}',
-    /* Settings menu redesign (?v=18): light, fine type, even grid */
+    /* Settings menu redesign : light, fine type, even grid */
     '[data-ux-collapse] section,main fieldset{background:#fff!important;border:1px solid rgba(43,43,40,.09)!important;border-radius:20px!important;padding:20px!important;box-shadow:0 8px 24px rgba(60,80,65,.07)}',
     '[data-ux-collapse] section h2,main fieldset legend{font-size:13px!important;font-weight:500!important;letter-spacing:.08em;color:#2b2b28;margin:0 0 4px}',
     '[data-ux-collapse] .text-label{font-size:11px!important;font-weight:500!important;letter-spacing:.10em;color:rgba(43,43,40,.55)!important;margin-top:14px}',
@@ -610,7 +660,7 @@
     '[data-ux-collapse] p,main fieldset p{font-size:11px!important;line-height:1.65!important;color:rgba(43,43,40,.58)!important}',
     '[data-ux-collapse] [role="group"],main fieldset [role="group"]{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important}',
     '[data-ux-collapse] [role="group"]>button:not(.ux-has-thumb),main fieldset [role="group"]>button:not(.ux-has-thumb){flex:1 1 21%}',
-    /* Preview frame alignment + scroll stability (?v=19): the app sizes
+    /* Preview frame alignment + scroll stability : the app sizes
        the portrait frame from dvh, so on iOS the frame was narrower
        than its card (black side bars, title card misaligned with the
        map) and every Safari toolbar show/hide resized it, rebuilding
@@ -619,7 +669,7 @@
     'html{overflow-anchor:none}',
     '[data-map]>div{width:100%!important;max-width:100%!important;margin-left:auto;margin-right:auto}',
     '[data-map]>div.ux-rebuild{width:calc(100% - 1px)!important}',
-    /* Segment pause option (?v=19) */
+    /* Segment pause option  */
     '.ux-pause-group{margin-top:14px}',
     '.ux-pause-group .lbl{font-size:11px;font-weight:500;letter-spacing:.10em;color:rgba(43,43,40,.55);margin-bottom:8px}',
     '.ux-pause-group .opts{display:flex;gap:6px}',
@@ -631,7 +681,7 @@
        map-style / route-color names */
     '.ux-pause-group .opts>button .ux-spacer{width:46px;height:30px;flex:none;margin:0!important}',
     '#ux-step2 .ux-pause-group{margin-top:22px}',
-    /* Checklist settings (?v=21, user chose A + consistency): every
+    /* Checklist settings : every
        option group is a one-per-row checklist -- checkbox left, small
        thumbnail when the group has one, then the name. Single-select
        groups keep exactly one tick (ticking a new row unticks the old
@@ -764,7 +814,7 @@
     });
   }
 
-  /* ---------- checklist rows (?v=21) ----------
+  /* ---------- checklist rows  ----------
      Every setting option becomes a checklist row: checkbox on the
      left, small thumbnail when present, then the name. The tick shows
      the effective selection -- staged choice first (instant switch,
@@ -896,7 +946,7 @@
     btn.className = 'ux-toggle';
     btn.setAttribute('data-ux', 'toggle-' + key);
     target.before(btn);
-    // Simple release (?v=25): the app's full settings stay hidden;
+    // Simple release : the app's full settings stay hidden;
     // the toggle opens our panel with only the released options.
     var panel = document.createElement('div');
     panel.className = 'ux-simple-panel';
@@ -968,7 +1018,7 @@
     }
   }
 
-  /* ---------- Segment pause option (?v=19) ---------- */
+  /* ---------- Segment pause option  ---------- */
   function pauseGroupHtml() {
     var staged = (typeof pendingSettings !== 'undefined')
       ? pendingSettings.filter(function (p) { return p.kind === 'pause'; })[0]
@@ -1041,7 +1091,7 @@
     renderConfirmBar();
   }, true);
 
-  /* ---------- Simple release (?v=25, route color ?v=26) ----------
+  /* ---------- Simple release  ----------
      Only four options are released: map style, route color, photos,
      and the pause between parts. The app's full settings grid/fieldset stays
      collapsed and hidden; the toggle opens this panel instead, and
@@ -1072,7 +1122,7 @@
     }
     return -1;
   }
-  /* Route color (?v=26): the app's own swatch radios (parent
+  /* Route color : the app's own swatch radios (parent
      aria-label "Route color") exist on both flyover and export, so
      panel taps forward to them -- flyover staging/confirm applies,
      export applies directly, and preview/export share the colour.
@@ -1230,7 +1280,7 @@
   }
   function paintSimplePanels() {
     // The app's settings must stay laid out at full height or the
-    // multi-route export page never mounts (verified ?v=25); keep
+    // multi-route export page never mounts (verified); keep
     // them transparent and pull following content up over them.
     document.querySelectorAll('[data-ux-collapse]').forEach(function (el) {
       var h = el.offsetHeight;
@@ -2238,7 +2288,7 @@
     var dist = afterLabel(['距離', 'Distance']);
     var time = afterLabel(['移動時間', 'Moving time']);
     var hr = afterLabel(['平均心率', 'Average heart rate', 'Avg heart rate', 'Heart rate']);
-    // Full overview data (?v=20): Step 2 shows the same stats the app's
+    // Full overview data : Step 2 shows the same stats the app's
     // overview page shows, not just distance/time/HR.
     function field(labels) {
       for (var i = 0; i < lines.length - 1; i++) {
@@ -2411,7 +2461,7 @@
           inp.dispatchEvent(new Event('change', { bubbles: true }));
           step2.injected = step2.photos.length;
           // Cap allocation reads the photo count when the app rebuilds
-          // its timeline after this injection (?v=27).
+          // its timeline after this injection .
           window.__uxPhotoCount = step2.photos.length;
           return;
         } catch (e) { /* fall through to retry */ }
@@ -2513,7 +2563,7 @@
     }
   }, true);
 
-  /* ---------- Multi-route merge (2026-12-26, ?v=15) ----------
+  /* ---------- Multi-route merge (2026-12-26) ----------
      The app bundle has a native parts/combine path, but only via the
      Library (tick checkboxes, persistent library entries, time order
      only, overlap rejected, routeOnly rejected) and its part label
@@ -2903,7 +2953,7 @@
     total = acc || 1;
     multi.boundaries = bounds.map(function (x) { return x / total; });
     multi.totalWeight = total;
-    // Distance fractions for the timeline pause patch (?v=19).
+    // Distance fractions for the timeline pause patch .
     var totDist = multi.segments.reduce(function (a, sg) { return a + sg.dist; }, 0) || 1;
     var accD = 0, distBounds = [];
     multi.segments.forEach(function (sg, i) {

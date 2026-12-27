@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><base href="/garmin-route-animator/">
+    <meta charset="UTF-8" />
+    <script>try{var u=new URL(location.href);if(u.searchParams.has("v")){u.searchParams.delete("v");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}}catch(e){}</script><base href="/garmin-route-animator/">
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -19,7 +20,7 @@
     <link rel="dns-prefetch" href="https://server.arcgisonline.com" />
     <title>Activity Visualizer</title>
     <!-- DEM 404 fallback: synthesize missing high-zoom Mapterhorn tiles so map load cannot hang. -->
-    <script src="./dem-fallback.js"></script>
+    <script src="./dem-fallback.js?h=890d89e99d"></script>
     <script>
       // Apply a saved light/dark choice before first paint.
       try {
@@ -27,7 +28,7 @@
         if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
     </script>
-    <script src="./ui-enhance.js"></script>
+    <script src="./ui-enhance.js?h=cfb45d67df"></script>
     <script type="module" crossorigin src="./assets/index-BpU8OtNM.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-hePW80VL.js">
     <link rel="modulepreload" crossorigin href="./assets/react-DdtXFhAH.js">
@@ -66,17 +67,17 @@ h2{font-size:17px!important}
     <div class="step">路線動畫</div>
     <h1>路線，變成影片。</h1>
     <div class="sub">上傳 .fit / .gpx（可多選，合併多段路線），自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。</div>
-    <button class="card" id="landing-sample" aria-label="看範例效果">
+    <button class="card" id="landing-sample" aria-label="看範例效果：台北淡水河畔跑步">
       <video id="landing-video" muted loop playsinline autoplay preload="auto" aria-label="範例飛越影片"></video>
       <span class="badge">範例影片</span>
-      <span class="hud"><span>範例效果</span><span>點此看範例飛越</span></span>
+      <span class="hud"><span>台北淡水河畔跑步</span><span>9.01 km · 1:18:00 · 平均心率 158</span></span>
     </button>
     <div class="spacer"></div>
     <button class="cta" id="landing-choose">選擇檔案</button>
     <button class="ghost" id="landing-sample2">先看範例路線</button>
   </div>
 </div>
-<script src="./demo-data.js"></script>
+<script src="./demo-data.js?h=f325a3b0d5"></script>
 <script>
 (function(){
   var vid=document.getElementById('landing-video');
