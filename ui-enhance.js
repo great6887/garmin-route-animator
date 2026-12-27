@@ -15,7 +15,7 @@
   function isSampleUrl(u) { return typeof u === 'string' && u.indexOf('samples/reservoir-loop') !== -1; }
   function loadSampleText() {
     if (!sampleCache) {
-      sampleCache = origFetch('./samples/reservoir-loop.tcx.xml')
+      sampleCache = origFetch('./samples/taipei-run.tcx.xml')
         .then(function (r) { if (!r.ok) throw new Error('sample ' + r.status); return r.text(); })
         .catch(function (e) { sampleCache = null; throw e; });
     }
@@ -183,8 +183,8 @@
 
     /* --- 2026-12-26 全面測試修復: 殘留翻譯 --- */
     'Your activity,': '你的路線，', 'from above.': '從空中看。',
-    'RESERVOIR LOOP': '水庫環線', 'SAMPLE': '範例', 'FLYOVER': '飛越', 'SAMPLE RUN · 3D FLYOVER': '範例跑步 · 3D 飛越',
-    'TIME ×60': '時間 ×60', 'Reservoir Loop': '水庫環線',
+    'RESERVOIR LOOP': '台北淡水河畔跑步', 'SAMPLE': '範例', 'FLYOVER': '飛越', 'SAMPLE RUN · 3D FLYOVER': '範例跑步 · 3D 飛越',
+    'TIME ×60': '時間 ×60', 'Reservoir Loop': '台北淡水河畔跑步', 'Reservoir Loop (sample)': '台北淡水河畔跑步（範例）',
     'Gaps, GPS jumps and broken altitude found and fixed before any charts.': '圖表之前，先找出並修正訊號缺口、GPS 跳點與損壞的海拔。',
     'Splits, pace and GAP, heart-rate and power zones, best efforts and every climb, linked to the map.': '分段、配速與坡度調整配速、心率與功率區間、最佳表現與每段爬坡，都連到地圖。',
     'Your route over high-resolution terrain, lit by the real sun, with your photos along the way.': '你的路線在高解析地形上飛行，依真實太陽光影，沿途放上你的照片。',
@@ -328,7 +328,9 @@
     '上傳 .fit / .gpx（可多選，合併多段路線），自動產生 3D 飛越影片。檔案只在你的手機處理，不上傳。': 'Upload .fit / .gpx files (pick several to merge routes) and get a 3D flyover video. Files stay on your phone.',
     '範例效果': 'Sample', '點此看範例飛越': 'Tap to watch the sample',
     '選擇檔案': 'Choose file', '先看範例路線': 'Watch the sample route',
-    '範例影片': 'Sample video'
+    '範例影片': 'Sample video',
+    '台北淡水河畔跑步': 'Taipei Riverside Run', '← Analysis': '← Load',
+    '9.01 km · 1:18:00 · 平均心率 158': '9.01 km · 1:18:00 · Avg HR 158'
   };
   // Reverse map for zh-authored landing strings when switching to English is
   // handled by DICT entries above whose keys are the Chinese text.
@@ -373,6 +375,7 @@
 
       .replace(/This browser hasn.t promised to keep it, and may clear it if space runs low or you stay away for a few weeks\. Back it up/g, '瀏覽器不保證保留，空間不足或久未使用可能清除。請備份')
       .replace(/ to keep it safe/g, '')
+      .replace(/← Analysis/g, '← 載入')
       .replace(/SAMPLE/g, '範例')
       .replace(/FLYOVER/g, '飛越')
       .replace(/^(\d+) min$/, '$1 分鐘')
@@ -1851,9 +1854,9 @@
       loadSampleText().then(function (text) {
         var pts = parseXmlRoute(text);
         if (pts.length > 1) { step2.route = downsample(pts, 700); step2.sig = ''; }
-        var segs = parseTcxSegments(text, 'Reservoir Loop.tcx');
+        var segs = parseTcxSegments(text, 'Taipei Riverside Run.tcx');
         if (segs.length) {
-          segs[0].name = t('水庫環線', 'Reservoir Loop');
+          segs[0].name = t('台北淡水河畔跑步', 'Taipei Riverside Run');
           assignColors(segs);
           multi.segments = segs;
           refreshMultiMeta();
@@ -1893,6 +1896,7 @@
   }
 
   /* ---------- Step 2 stop page (load stops here; user taps Next) ---------- */
+  var applyingName = false;
   var step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '', route: null, customName: '' };
   var step2Pending = 0; // separate from pendingLoad (toast logic clears that on nav)
   var step2El = null;
@@ -2182,6 +2186,7 @@
       if (name && name !== orig) {
         // Apply through the app's own Activity name field on Check, so the
         // preview title card and export filename use the edited name.
+        applyingName = true;
         navigateApp('/check');
         var tries = 0;
         (function applyName() {
@@ -2196,11 +2201,11 @@
               inp.dispatchEvent(new Event('change', { bubbles: true }));
             }
             inp.blur();
-            setTimeout(function () { navigateApp('/flyover'); injectStep2Photos(); }, 450);
+            setTimeout(function () { applyingName = false; navigateApp('/flyover'); injectStep2Photos(); }, 450);
             return;
           }
           if (++tries < 20) setTimeout(applyName, 250);
-          else { navigateApp('/flyover'); injectStep2Photos(); }
+          else { applyingName = false; navigateApp('/flyover'); injectStep2Photos(); }
         })();
       } else {
         navigateApp('/flyover');
@@ -2225,6 +2230,7 @@
     }
     var h1 = main.querySelector('h1');
     var name = h1 ? h1.innerText.trim() : '';
+    if (/Reservoir Loop/.test(name)) name = t('台北淡水河畔跑步（範例）', 'Taipei Riverside Run (sample)');
     var dateLine = '';
     for (var i = 0; i < lines.length; i++) {
       if (/\d{4}/.test(lines[i]) && lines[i].indexOf('·') !== -1) { dateLine = lines[i]; break; }
@@ -2415,6 +2421,17 @@
   }
   function watchStep2() {
     var p = appPath();
+    // Simple release has no analysis/check page: going back from Preview
+    // (app's own prev link, browser back, step bar) lands on our Step 2.
+    // App prev link says Analysis; in simple release it goes to Load.
+    document.querySelectorAll('a[href$="/analysis"]').forEach(function (x) {
+      var want = lang === 'zh' ? '← 載入' : '← Load';
+      if (/←/.test(x.textContent) && x.textContent.trim() !== want) x.textContent = want;
+    });
+    if (step2.active && !applyingName && (p === '/analysis' || p === '/check')) {
+      navigateApp('/overview', true);
+      return;
+    }
     if (step2Pending && Date.now() - step2Pending < 60000) {
       if (p === '/flyover') {
         // App auto-jumped to preview after load: stop at Step 2 instead.
@@ -2479,6 +2496,15 @@
   }
 
   document.addEventListener('click', function (e) {
+    var lnk = e.target.closest && e.target.closest('a[href]');
+    if (lnk && step2.active) {
+      var href = lnk.getAttribute('href') || '';
+      if (/\/(analysis|check|overview)$/.test(href)) {
+        e.preventDefault(); e.stopPropagation();
+        navigateApp('/overview');
+        return;
+      }
+    }
     var a = e.target.closest && e.target.closest('a[download]');
     var name = (step2.customName || '').trim();
     if (a && name) {
