@@ -510,11 +510,17 @@
     '.ux-simple-panel .lbl{font-size:11px;font-weight:500;letter-spacing:.10em;color:rgba(43,43,40,.55);margin:14px 0 6px}',
     '.ux-simple-panel .lbl:first-child{margin-top:0}',
     '.ux-simple-panel .opts{display:flex;flex-direction:column;gap:2px;background:#fdfdfc;border:1px solid rgba(43,43,40,.09);border-radius:16px;padding:6px}',
-    '.ux-simple-panel .opts>button{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#2b2b28;font-size:12.5px;text-align:left;cursor:pointer;font-family:inherit}',
+    /* ?v=26 alignment: fixed columns, all left-aligned. The thumb
+       must reset the old centred-thumbnail margin (0 auto 5px) or
+       the three columns spread across the row. */
+    '.ux-simple-panel .opts>button{display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%;height:46px;min-height:46px;box-sizing:border-box;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#2b2b28;font-size:12.5px;text-align:left;cursor:pointer;font-family:inherit}',
     '.ux-simple-panel .opts>button.on{background:#f0f0ed;font-weight:500}',
-    '.ux-simple-panel .ux-check{width:20px;height:20px;flex:none;border:1.5px solid rgba(43,43,40,.35);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent}',
+    '.ux-simple-panel .ux-check{width:20px;height:20px;flex:none;border:1.5px solid rgba(43,43,40,.35);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent;margin:0}',
     '.ux-simple-panel button.on .ux-check{background:#2b2b28;border-color:#2b2b28;color:#fff}',
-    '.ux-simple-panel .ux-thumb{width:46px;height:30px;flex:none;border-radius:6px;overflow:hidden}',
+    '.ux-simple-panel .ux-thumb{width:46px;height:30px;flex:none;border-radius:6px;overflow:hidden;margin:0!important}',
+    '.ux-simple-panel .ux-name{flex:none;text-align:left;margin:0}',
+    '.ux-simple-panel .ux-pause-group{margin-top:0}',
+    '.ux-simple-panel .ux-pause-group .lbl{margin:14px 0 6px}',
     '.ux-simple-panel .ux-thumb svg{width:100%;height:100%;display:block}',
     '.ux-simple-panel .photos-btn{width:100%;padding:13px;border-radius:999px;border:1px solid rgba(43,43,40,.16);background:#fff;color:#2b2b28;font-size:13px;cursor:pointer;font-family:inherit}',
     /* Multi-route merge (?v=15) */
@@ -578,6 +584,11 @@
     '.ux-pause-group .opts{display:flex;gap:6px}',
     '.ux-pause-group button{flex:1;min-height:36px;padding:8px 4px;border-radius:999px;background:#f4f4f2;border:1px solid transparent;color:rgba(43,43,40,.72);font-size:12px;font-weight:400;cursor:pointer;font-family:inherit}',
     '.ux-pause-group button[aria-pressed="true"]{background:#2b2b28;color:#fff;font-weight:500}',
+    '.ux-pause-group .opts>button .ux-name{flex:none;text-align:left;margin:0}',
+    '.ux-pause-group .opts>button .ux-check{margin:0}',
+    /* spacer keeps the pause name in the same third column as the
+       map-style / route-color names */
+    '.ux-pause-group .opts>button .ux-spacer{width:46px;height:30px;flex:none;margin:0!important}',
     '#ux-step2 .ux-pause-group{margin-top:22px}',
     /* Checklist settings (?v=21, user chose A + consistency): every
        option group is a one-per-row checklist -- checkbox left, small
@@ -882,13 +893,21 @@
 
   /* ---------- Segment pause option (?v=19) ---------- */
   function pauseGroupHtml() {
+    var staged = (typeof pendingSettings !== 'undefined')
+      ? pendingSettings.filter(function (p) { return p.kind === 'pause'; })[0]
+      : null;
+    var eff = staged ? staged.value : segPause;
     return '<div class="lbl">' + t('段間停頓', 'Pause between parts') + '</div>' +
       '<div class="opts" role="group" aria-label="' +
       t('段間停頓', 'Pause between parts') + '">' +
       SEG_PAUSE_OPTIONS.map(function (v) {
         return '<button type="button" data-ux-pause="' + v + '" aria-pressed="' +
-          (v === segPause) + '">' +
-          (v === 0 ? t('不停頓', 'None') : v + t(' 秒', ' s')) + '</button>';
+          (v === eff) + '"' + (v === eff ? ' class="on ux-check-on"' : '') + '>' +
+          '<span class="ux-check" data-ux="check" aria-hidden="true">✓</span>' +
+          '<span class="ux-spacer" aria-hidden="true"></span>' +
+          '<span class="ux-name">' +
+          (v === 0 ? t('不停頓', 'None') : v + t(' 秒', ' s')) +
+          '</span></button>';
       }).join('') + '</div>';
   }
   function paintPauseGroups() {
@@ -945,9 +964,9 @@
     renderConfirmBar();
   }, true);
 
-  /* ---------- Simple release (?v=25) ----------
-     Only three options are released: map style, photos, and the
-     pause between parts. The app's full settings grid/fieldset stays
+  /* ---------- Simple release (?v=25, route color ?v=26) ----------
+     Only four options are released: map style, route color, photos,
+     and the pause between parts. The app's full settings grid/fieldset stays
      collapsed and hidden; the toggle opens this panel instead, and
      taps are forwarded to the app's own buttons (flyover taps still
      stage until confirmed). Complex options keep app defaults
@@ -976,6 +995,38 @@
     }
     return -1;
   }
+  /* Route color (?v=26): the app's own swatch radios (parent
+     aria-label "Route color") exist on both flyover and export, so
+     panel taps forward to them -- flyover staging/confirm applies,
+     export applies directly, and preview/export share the colour.
+     This is the global route-line colour: multi-part per-segment
+     colours (Step 2) remain list/transition-card accents only. */
+  var ROUTE_COLORS = [
+    ['Signature orange', '招牌橘'], ['Blue', '藍'], ['Lime', '萊姆綠'],
+    ['Magenta', '洋紅'], ['Yellow', '黃'], ['White', '白'], ['Red', '紅'],
+    ['Violet', '紫'], ['Cyan', '青'], ['Mint', '薄荷綠']
+  ];
+  function appColorButtons(key) {
+    var root = key === 'export'
+      ? document.querySelector('main fieldset')
+      : settingsGrid();
+    if (!root) return [];
+    return [].slice.call(root.querySelectorAll('button[role="radio"]')).filter(
+      function (x) {
+        return x.parentElement &&
+          x.parentElement.getAttribute('aria-label') === 'Route color';
+      });
+  }
+  function stagedColorIndex() {
+    var btns = appColorButtons('flyover');
+    for (var i = 0; i < pendingSettings.length; i++) {
+      var p = pendingSettings[i];
+      if (p.kind === 'button' && btns.indexOf(p.el) >= 0) {
+        return btns.indexOf(p.el);
+      }
+    }
+    return -1;
+  }
   function simplePanelHtml(key) {
     var btns = appMapButtons(key);
     var pressed = btns.findIndex(function (x) {
@@ -989,9 +1040,28 @@
       html += '<button type="button" data-ux-map="' + i + '"' +
         (i === on ? ' class="on"' : '') + '><span class="ux-check">✓</span>' +
         '<span class="ux-thumb">' + (thumbSvg(label) || '') + '</span>' +
-        '<span>' + label + '</span></button>';
+        '<span class="ux-name">' + label + '</span></button>';
     });
     html += '</div>';
+    var cbtns = appColorButtons(key);
+    if (cbtns.length) {
+      var cPressed = cbtns.findIndex(function (x) {
+        return x.getAttribute('aria-checked') === 'true';
+      });
+      var cStaged = key === 'flyover' ? stagedColorIndex() : -1;
+      var cOn = cStaged >= 0 ? cStaged : cPressed;
+      html += '<div class="lbl">' + t('路線顏色', 'Route color') +
+        '</div><div class="opts">';
+      ROUTE_COLORS.forEach(function (c, i) {
+        if (i >= cbtns.length) return;
+        var label = lang === 'zh' ? c[1] : c[0];
+        html += '<button type="button" data-ux-color="' + i + '"' +
+          (i === cOn ? ' class="on"' : '') + '><span class="ux-check">✓</span>' +
+          '<span class="ux-thumb">' + (thumbSvg(c[0]) || '') + '</span>' +
+          '<span class="ux-name">' + label + '</span></button>';
+      });
+      html += '</div>';
+    }
     if (key === 'flyover' && multi.active && multi.segments.length >= 2) {
       html += '<div class="ux-pause-group" data-ux="seg-pause">' +
         pauseGroupHtml() + '</div>';
@@ -1023,7 +1093,11 @@
         appMapButtons(key).map(function (x) {
           return x.getAttribute('aria-pressed') === 'true' ? '1' : '0';
         }).join(''),
+        appColorButtons(key).map(function (x) {
+          return x.getAttribute('aria-checked') === 'true' ? '1' : '0';
+        }).join(''),
         key === 'flyover' ? stagedMapIndex() : -1,
+        key === 'flyover' ? stagedColorIndex() : -1,
         pendingSettings.some(function (p) { return p.kind === 'pause'; })
           ? pendingSettings.filter(function (p) { return p.kind === 'pause'; })[0].value
           : ''].join('|');
@@ -1045,6 +1119,14 @@
     if (mapBtn) {
       var appBtn = appMapButtons(key)[Number(mapBtn.getAttribute('data-ux-map'))];
       if (appBtn) appBtn.click(); // flyover: staging intercept catches it
+      setTimeout(paintSimplePanels, 60);
+      return;
+    }
+    var colorBtn = e.target.closest && e.target.closest('button[data-ux-color]');
+    if (colorBtn) {
+      var appColor = appColorButtons(key)[
+        Number(colorBtn.getAttribute('data-ux-color'))];
+      if (appColor) appColor.click(); // flyover: staging intercept catches it
       setTimeout(paintSimplePanels, 60);
       return;
     }
