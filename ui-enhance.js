@@ -565,7 +565,35 @@
     '.ux-pause-group .opts{display:flex;gap:6px}',
     '.ux-pause-group button{flex:1;min-height:36px;padding:8px 4px;border-radius:999px;background:#f4f4f2;border:1px solid transparent;color:rgba(43,43,40,.72);font-size:12px;font-weight:400;cursor:pointer;font-family:inherit}',
     '.ux-pause-group button[aria-pressed="true"]{background:#2b2b28;color:#fff;font-weight:500}',
-    '#ux-step2 .ux-pause-group{margin-top:22px}'
+    '#ux-step2 .ux-pause-group{margin-top:22px}',
+    /* Checklist settings (?v=21, user chose A + consistency): every
+       option group is a one-per-row checklist -- checkbox left, small
+       thumbnail when the group has one, then the name. Single-select
+       groups keep exactly one tick (ticking a new row unticks the old
+       one immediately); multi-select groups tick per row. The tick
+       moves instantly; the preview still waits for confirm. */
+    'html body [data-ux-collapse] [role="group"],html body main fieldset [role="group"],html body .ux-pause-group .opts,html body .ux-check-list{display:flex!important;flex-direction:column!important;gap:2px!important;width:100%;background:#fdfdfc;border:1px solid rgba(43,43,40,.09);border-radius:16px;padding:6px!important;box-sizing:border-box}',
+    'html body [data-ux-collapse] [role="group"]>button.ux-check-row,html body main fieldset [role="group"]>button.ux-check-row,html body .ux-pause-group .opts>button.ux-check-row,html body button.ux-check-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;gap:10px;width:100%!important;min-height:44px;padding:8px 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#2b2b28!important;font-size:12.5px!important;font-weight:400!important;line-height:1.35!important;white-space:normal!important;box-shadow:none!important;cursor:pointer;font-family:inherit}',
+    'html body [data-ux-collapse] [role="group"]>button.ux-check-row.ux-check-on,html body main fieldset [role="group"]>button.ux-check-row.ux-check-on,html body .ux-pause-group .opts>button.ux-check-row.ux-check-on,html body button.ux-check-row.ux-check-on{background:#f0f0ed!important;font-weight:500!important}',
+    'html body button.ux-check-row.ux-staged-sel{background:#f0f0ed!important;color:#2b2b28!important;border:0!important;padding:8px 10px!important;font-weight:500!important}',
+    'html body button.ux-check-row.ux-staged-off{background:transparent!important;color:#2b2b28!important;border:0!important;padding:8px 10px!important;font-weight:400!important;opacity:1!important}',
+    'html body button.ux-check-row:disabled{opacity:.38!important;cursor:default}',
+    '.ux-check{width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(43,43,40,.38);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:13px;line-height:1;color:transparent;background:#fff;box-sizing:border-box}',
+    'button.ux-check-on .ux-check{background:#2b2b28;border-color:#2b2b28;color:#fff}',
+    'button.ux-check-row .ux-thumb{width:46px!important;height:30px!important;margin:0!important;border-radius:7px!important;flex:none}',
+    'button.ux-check-row>svg{width:28px;height:24px;flex:none}',
+    'button.ux-check-row>span[style*="background"]{width:22px!important;height:22px!important;flex:none;transform:none!important;box-shadow:inset 0 0 0 1px rgba(43,43,40,.18)!important}',
+    'button.ux-check-row>span[style*="background"] svg{display:none}',
+    '.ux-check-name{flex:1;min-width:0}',
+    /* native checkbox rows match the checklist rows */
+    '[data-ux-collapse] label:has(>input[type="checkbox"]),main fieldset label:has(>input[type="checkbox"]){display:flex!important;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border-radius:10px;font-size:12.5px!important;color:#2b2b28;cursor:pointer;box-sizing:border-box}',
+    '[data-ux-collapse] label:has(>input[type="checkbox"]:checked),main fieldset label:has(>input[type="checkbox"]:checked){background:#f0f0ed;font-weight:500}',
+    '[data-ux-collapse] input[type="checkbox"],main fieldset input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:#2b2b28;margin:0}',
+    'label.ux-staged-off{opacity:1!important;background:transparent!important;font-weight:400!important}',
+    /* beat the older grid/pill rules on specificity */
+    'html body [data-ux-collapse] [role="group"]:has(>button.ux-has-thumb),html body main fieldset [role="group"]:has(>button.ux-has-thumb){display:flex!important;flex-direction:column!important}',
+    'html body [data-ux-collapse] [role="group"]>button.ux-check-row[aria-pressed],html body main fieldset [role="group"]>button.ux-check-row[aria-pressed],html body [data-ux-collapse] button.ux-check-row[aria-checked],html body main fieldset button.ux-check-row[aria-checked]{background:transparent!important;color:#2b2b28!important;border:0!important;border-radius:10px!important;padding:8px 10px!important}',
+    'html body [data-ux-collapse] [role="group"]>button.ux-check-row.ux-check-on[aria-pressed],html body main fieldset [role="group"]>button.ux-check-row.ux-check-on[aria-pressed],html body [data-ux-collapse] button.ux-check-row.ux-check-on[aria-checked],html body main fieldset button.ux-check-row.ux-check-on[aria-checked]{background:#f0f0ed!important;color:#2b2b28!important;font-weight:500!important}'
   ].join('\n');
 
   /* ---------- preview thumbnails ---------- */
@@ -668,6 +696,73 @@
       span.setAttribute('data-ux', 'thumb');
       span.innerHTML = svg;
       b.insertBefore(span, b.firstChild);
+    });
+  }
+
+  /* ---------- checklist rows (?v=21) ----------
+     Every setting option becomes a checklist row: checkbox on the
+     left, small thumbnail when present, then the name. The tick shows
+     the effective selection -- staged choice first (instant switch,
+     old row unticks), otherwise the app's aria-pressed/aria-checked. */
+  var SWATCH_ZH = {
+    'Signature orange': '招牌橘', 'Blue': '藍', 'Lime': '萊姆綠',
+    'Magenta': '洋紅', 'Yellow': '黃', 'White': '白', 'Red': '紅',
+    'Violet': '紫', 'Cyan': '青', 'Mint': '薄荷綠'
+  };
+  var CHECK_ROW_SEL =
+    '[data-ux-collapse] [role="group"] > button,' +
+    'main fieldset [role="group"] > button,' +
+    '.ux-pause-group .opts > button,' +
+    '[data-ux-collapse] button[role="radio"],' +
+    'main fieldset button[role="radio"]';
+  function addChecks() {
+    document.querySelectorAll(CHECK_ROW_SEL).forEach(function (b) {
+      b.classList.add('ux-check-row');
+      if (b.getAttribute('role') === 'radio' && b.parentElement &&
+          b.parentElement.getAttribute('role') !== 'group') {
+        b.parentElement.classList.add('ux-check-list');
+      }
+      if (!b.querySelector(':scope > .ux-check')) {
+        var box = document.createElement('span');
+        box.className = 'ux-check';
+        box.setAttribute('data-ux', 'check');
+        box.setAttribute('aria-hidden', 'true');
+        box.textContent = '✓';
+        b.insertBefore(box, b.firstChild);
+      }
+      // Colour swatches carry only an aria-label; give the row a name.
+      var aria = b.getAttribute('aria-label');
+      if (aria && SWATCH_ZH[aria] && !b.querySelector('.ux-check-name')) {
+        var nm = document.createElement('span');
+        nm.className = 'ux-check-name';
+        nm.setAttribute('data-ux-swatch', aria);
+        b.appendChild(nm);
+      }
+    });
+  }
+  var paintingPending = false;
+  function syncChecks() {
+    // React re-renders wipe staged classes and reset controlled
+    // checkboxes; re-apply the staged marks on every refresh.
+    if (!paintingPending && typeof pendingSettings !== 'undefined' &&
+        pendingSettings.length) {
+      paintPending();
+      return;
+    }
+    addChecks();
+    document.querySelectorAll('button.ux-check-row').forEach(function (b) {
+      var on;
+      if (b.classList.contains('ux-staged-sel')) on = true;
+      else if (b.classList.contains('ux-staged-off')) on = false;
+      else on = b.getAttribute('aria-pressed') === 'true' ||
+        b.getAttribute('aria-checked') === 'true';
+      b.classList.toggle('ux-check-on', on);
+      var nm = b.querySelector('.ux-check-name[data-ux-swatch]');
+      if (nm) {
+        var en = nm.getAttribute('data-ux-swatch');
+        var want = lang === 'zh' ? (SWATCH_ZH[en] || en) : en;
+        if (nm.textContent !== want) nm.textContent = want;
+      }
     });
   }
 
@@ -864,30 +959,42 @@
     document.querySelectorAll('.ux-pending,.ux-staged-sel,.ux-staged-off').forEach(function (el) {
       el.classList.remove('ux-pending', 'ux-staged-sel', 'ux-staged-off');
     });
+    syncChecks();
   }
   function paintPending() {
+    paintingPending = true;
     clearPendingMarks();
     pendingSettings.forEach(function (p) {
       if (p.kind === 'check') {
         var lab = p.el.closest('label') || p.el;
         lab.classList.add('ux-pending', p.value ? 'ux-staged-sel' : 'ux-staged-off');
+        p.el.checked = p.value; // tick moves now; apply replays the click
         return;
       }
       if (p.kind === 'value') { p.el.classList.add('ux-pending', 'ux-staged-sel'); return; }
-      // button / pause: new choice looks selected now, old one unselected
+      // button / pause: new row ticks now, old row unticks (checklist)
       var grp = p.el.closest && p.el.closest('[role="group"]');
       var isMulti = grp && MULTI_GROUPS[grp.getAttribute('aria-label')];
-      var wasPressed = p.el.getAttribute('aria-pressed') === 'true';
+      var wasPressed = p.el.getAttribute('aria-pressed') === 'true' ||
+        p.el.getAttribute('aria-checked') === 'true';
       p.el.classList.add('ux-pending',
         (isMulti && wasPressed) ? 'ux-staged-off' : 'ux-staged-sel');
-      if (grp && !isMulti) {
-        grp.querySelectorAll('button[aria-pressed="true"]').forEach(function (b) {
+      if (!isMulti) {
+        var host = grp || p.el.parentElement;
+        if (host) host.querySelectorAll(
+          'button[aria-pressed="true"],button[aria-checked="true"]'
+        ).forEach(function (b) {
           if (b !== p.el) b.classList.add('ux-staged-off');
         });
       }
     });
+    syncChecks();
+    paintingPending = false;
   }
   function cancelSettings() {
+    pendingSettings.forEach(function (p) {
+      if (p.kind === 'check') p.el.checked = !p.value; // untick back
+    });
     pendingSettings = [];
     clearPendingMarks();
     renderConfirmBar();
@@ -917,34 +1024,69 @@
       try {
         if (it.kind === 'pause') { setSegPause(it.value); paintPauseGroups(); rebuildTimeline(); }
         else if (it.kind === 'button') it.el.click();
-        else if (it.kind === 'check') { if (it.el.checked !== it.value) it.el.click(); }
+        else if (it.kind === 'check') it.el.click(); // DOM tick was pre-moved
         else if (it.kind === 'value') setNativeValue(it.el, it.value);
       } catch (e) {}
       setTimeout(next, 180);
     })();
   }
+  var looseGroupSeq = 0;
   function groupKeyOf(el) {
     var g = el.closest && el.closest('[role="group"]');
-    if (!g) return null;
-    return g.getAttribute('aria-label') || null;
+    if (g) return g.getAttribute('aria-label') || null;
+    // Loose radio rows (colour swatches, export frame): siblings under
+    // one parent form a single-select group.
+    if (el.getAttribute && el.getAttribute('role') === 'radio' && el.parentElement) {
+      if (!el.parentElement.dataset.uxGroup) {
+        el.parentElement.dataset.uxGroup = 'loose-' + (++looseGroupSeq);
+      }
+      return el.parentElement.dataset.uxGroup;
+    }
+    return null;
   }
   function stageSetting(kind, el, value) {
     // Single-select per option group: staging a button replaces any other
     // staged button in the same group (last tap wins for the whole group),
     // so the user cannot mark several options in one group. Tapping the
     // currently-applied option clears the group's staged change.
+    if (kind === 'check') {
+      // Label activation can forward a second click to the input; that
+      // duplicate must not read as a re-tap.
+      var now = Date.now();
+      if (stageSetting._lastCheckEl === el && now - stageSetting._lastCheckAt < 80) return;
+      stageSetting._lastCheckEl = el;
+      stageSetting._lastCheckAt = now;
+      // Re-tapping a staged checkbox unticks back to the applied state.
+      var had = pendingSettings.some(function (p) { return p.el === el; });
+      pendingSettings = pendingSettings.filter(function (p) { return p.el !== el; });
+      if (had) {
+        el.checked = value; // value (from pre-moved tick) is the applied state
+        paintPending();
+        renderConfirmBar();
+        return;
+      }
+    }
     var key = kind === 'button' ? groupKeyOf(el) : null;
     if (key && !MULTI_GROUPS[key]) {
       pendingSettings = pendingSettings.filter(function (p) {
         return !(p.kind === 'button' && groupKeyOf(p.el) === key);
       });
-      if (el.getAttribute('aria-pressed') === 'true') {
+      if (el.getAttribute('aria-pressed') === 'true' ||
+          el.getAttribute('aria-checked') === 'true') {
         paintPending();
         renderConfirmBar();
         return;
       }
     } else {
+      // Multi-select: re-tapping a staged row unticks it again.
+      var hadMulti = kind === 'button' && key && MULTI_GROUPS[key] &&
+        pendingSettings.some(function (p) { return p.el === el; });
       pendingSettings = pendingSettings.filter(function (p) { return p.el !== el; });
+      if (hadMulti) {
+        paintPending();
+        renderConfirmBar();
+        return;
+      }
     }
     pendingSettings.push({ kind: kind, el: el, value: value });
     paintPending();
@@ -2740,6 +2882,7 @@
         applyCollapse();
         document.querySelectorAll('.ux-toggle').forEach(function (b) { if (b._uxPaint) b._uxPaint(); });
         addThumbs(document);
+        syncChecks();
         translateTree(document.body);
         document.title = lang === 'zh' ? '路線動畫' : 'Activity Visualizer';
         if (lang === 'zh' && !window.__uxKmSet) {
