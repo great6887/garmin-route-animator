@@ -68,7 +68,7 @@
   var totalCap = 0;
   try {
     var tc = parseFloat(localStorage.getItem('ux:totalCap'));
-    if (tc >= 15 && tc <= 600) totalCap = tc;
+    if (tc >= 15 && tc <= 3600) totalCap = tc;
   } catch (e) {}
   window.__uxTotalCap = totalCap;
   window.__uxPhotoCount = window.__uxPhotoCount || 0;
@@ -85,7 +85,7 @@
     var m = /^\s*(?:(\d+)\s*[:：]\s*)?(\d{1,2})\s*$/.exec(String(str || ''));
     if (!m) return null;
     var v = (m[1] ? parseInt(m[1], 10) * 60 : 0) + parseInt(m[2], 10);
-    return v >= 15 && v <= 600 ? v : null;
+    return v >= 15 && v <= 3600 ? v : null;
   }
   window.__uxSegBounds = [];
   function setSegPause(v) {
@@ -559,7 +559,7 @@
     '.ux-cap-row input[type=range]{flex:1;accent-color:#2b2b28;min-width:0}',
     '.ux-cap-row input[type=text]{width:58px;flex:none;padding:7px 4px;border:1px solid rgba(43,43,40,.20);border-radius:9px;font-size:13px;text-align:center;font-family:inherit;font-variant-numeric:tabular-nums;background:#fff;color:#2b2b28}',
     '.ux-cap-est{font-size:11.5px;color:rgba(43,43,40,.62);padding:2px 10px 8px;font-variant-numeric:tabular-nums}',
-    '.ux-cap-off{opacity:.38;pointer-events:none}',
+    '.ux-cap-off{opacity:.55}',
     '.ux-simple-panel .photos-btn{width:100%;padding:13px;border-radius:999px;border:1px solid rgba(43,43,40,.16);background:#fff;color:#2b2b28;font-size:13px;cursor:pointer;font-family:inherit}',
     /* Multi-route merge (?v=15) */
     '#ux-step2 .seg-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}',
@@ -904,6 +904,7 @@
       var r = e.target.closest && e.target.closest('input[data-ux-cap-range]');
       if (!r) return;
       var v = Number(r.value);
+      if (v >= Number(r.max) - 5) r.max = Number(r.max) + 300;
       var txt = panel.querySelector('input[data-ux-cap-text]');
       if (txt) txt.value = fmtMS(v);
       var none = panel.querySelector('button[data-ux-cap-none]');
@@ -920,13 +921,13 @@
       var v = parseMS(txt.value);
       if (v === null) {
         txt.value = fmtMS(effCap(key) || 60);
-        showToast(t('請輸入 0:15 到 10:00 之間的分:秒',
-          'Enter m:ss between 0:15 and 10:00'), true);
+        showToast(t('請輸入 0:15 到 60:00 之間的分:秒',
+          'Enter m:ss between 0:15 and 60:00'), true);
         return;
       }
       txt.value = fmtMS(v);
       var r = panel.querySelector('input[data-ux-cap-range]');
-      if (r) r.value = Math.min(180, Math.max(15, v));
+      if (r) { r.max = Math.max(Number(r.max) || 600, Math.ceil(v / 30) * 30); r.value = v; }
       var none = panel.querySelector('button[data-ux-cap-none]');
       if (none) none.classList.remove('on');
       var row = panel.querySelector('.ux-cap-row');
@@ -1111,36 +1112,51 @@
     }
     return totalCap;
   }
-  function capEstimateText(key) {
-    var cap = effCap(key);
+  function capNatural() {
+    var nat = Number(window.__uxNaturalDuration) || 0;
     var cur = Number(window.__uxTotalDuration) || 0;
     var range = document.querySelector(
       'input[type="range"][aria-label="Playback position"]');
-    if (range && Number(range.max) > 0) cur = Number(range.max);
+    if (range && Number(range.max) > cur) cur = Number(range.max);
+    return Math.max(nat, cur);
+  }
+  function capSliderMax(key) {
+    var base = Math.max(capNatural(), effCap(key) || 0, 60);
+    return Math.ceil(Math.max(600, base * 1.5) / 30) * 30;
+  }
+  function capEstimateText(key) {
+    var cap = effCap(key);
+    var natural = capNatural();
     var photos = Number(window.__uxPhotoCount) || step2.photos.length;
     if (!cap) {
-      return t('預估總時間：約 ' + (cur ? fmtMS(cur) : '—') +
-        '（含開場、照片、結尾；已選 ' + photos + ' 張照片）',
-        'Estimated total: ~' + (cur ? fmtMS(cur) : '—') +
-        ' (incl. opening, photos, ending; ' + photos + ' photo(s))');
+      return t('預估總時間：約 ' + (natural ? fmtMS(natural) : '—') +
+        '（不限；拉動拉霸即可設定上限，含開場、照片、結尾；已選 ' + photos + ' 張照片）',
+        'Estimated total: ~' + (natural ? fmtMS(natural) : '—') +
+        ' (no limit; drag the slider to set one, incl. opening, photos, ending; ' + photos + ' photo(s))');
     }
-    var est = cur ? Math.min(cur, cap) : cap;
-    return t('預估總時間：約 ' + fmtMS(est) + '（上限 ' + fmtMS(cap) +
-      '，含開場、照片、結尾；已選 ' + photos + ' 張照片）',
-      'Estimated total: ~' + fmtMS(est) + ' (limit ' + fmtMS(cap) +
-      ', incl. opening, photos, ending; ' + photos + ' photo(s))');
+    if (natural && cap >= natural) {
+      return t('上限 ' + fmtMS(cap) + ' · 預估總時間：約 ' + fmtMS(natural) +
+        '，已低於上限，不壓縮（上限只縮短、不拉長；已選 ' + photos + ' 張照片）',
+        'Limit ' + fmtMS(cap) + ' · Estimated total: ~' + fmtMS(natural) +
+        ', already under the limit, no compression (limit only shortens; ' + photos + ' photo(s))');
+    }
+    return t('上限 ' + fmtMS(cap) + ' · 預估總時間：約 ' + fmtMS(cap) +
+      '，將壓縮到上限內（含開場、照片、結尾；已選 ' + photos + ' 張照片）',
+      'Limit ' + fmtMS(cap) + ' · Estimated total: ~' + fmtMS(cap) +
+      ', will compress to fit (incl. opening, photos, ending; ' + photos + ' photo(s))');
   }
   function capGroupHtml(key) {
     var cap = effCap(key);
-    var sliderVal = cap || 60;
+    var sliderVal = cap || Math.max(15, Math.round((capNatural() || 60) / 5) * 5);
     return '<div class="lbl">' + t('總時間上限', 'Total time limit') +
       '</div><div class="opts"><button type="button" data-ux-cap-none="1"' +
       (!cap ? ' class="on"' : '') + '><span class="ux-check">✓</span>' +
       '<span class="ux-spacer" aria-hidden="true"></span>' +
       '<span class="ux-name">' + t('不限', 'No limit') + '</span></button>' +
-      '<div class="ux-cap-row' + (!cap ? ' ux-cap-off' : '') + '">' +
-      '<input type="range" data-ux-cap-range="1" min="15" max="180" step="5" value="' +
-      sliderVal + '" aria-label="' + t('總時間上限', 'Total time limit') + '">' +
+      '<div class="ux-cap-row">' +
+      '<input type="range" data-ux-cap-range="1" min="15" max="' + capSliderMax(key) +
+      '" step="5" value="' + sliderVal + '" aria-label="' +
+      t('總時間上限', 'Total time limit') + '">' +
       '<input type="text" data-ux-cap-text="1" value="' + fmtMS(sliderVal) +
       '" inputmode="numeric" aria-label="' +
       t('總時間上限（分:秒）', 'Total time limit (m:ss)') + '"></div>' +
