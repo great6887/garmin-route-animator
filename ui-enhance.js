@@ -419,6 +419,7 @@
     '#ux-steps .st.on{opacity:1;font-weight:500}',
     '#ux-steps .st.on .n{background:#2b2b28;color:#fff;border-color:#2b2b28}',
     '#ux-steps .st.done{opacity:.75}',
+    '#ux-steps .st.clickable{cursor:pointer}',
     '#ux-steps .bar{flex:1;height:1px;background:rgba(43,43,40,.16);min-width:8px}',
     '.ux-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;background:#fff;border:1px solid rgba(43,43,40,.12);border-radius:16px;padding:14px 16px;font-size:13px;font-weight:400;color:#2b2b28;cursor:pointer;margin:18px 0 4px}',
     '.ux-toggle .chev{opacity:.5;font-size:12px}',
@@ -476,10 +477,11 @@
     '#ux-step2 .map{height:215px;border-radius:22px;position:relative;overflow:hidden;margin-top:24px;box-shadow:0 14px 32px rgba(60,80,65,.20);background:radial-gradient(130% 95% at 25% 0%,#d7e4d2,#a9c0a4 40%,#74917c 75%,#52705e 100%)}',
     '#ux-step2 .map svg{position:absolute;inset:0;width:100%;height:100%}',
     '#ux-step2 .hud{position:absolute;left:14px;right:14px;bottom:12px;color:#fff;font-size:10px;display:flex;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.45)}',
-    '#ux-step2 .stats{display:flex;justify-content:space-between;padding:22px 2px 0;font-variant-numeric:tabular-nums}',
-    '#ux-step2 .stats .s{text-align:left}',
-    '#ux-step2 .stats .v{font-size:15px;font-weight:400}',
+    '#ux-step2 .stats{display:flex;flex-wrap:wrap;padding:20px 0 0;font-variant-numeric:tabular-nums}',
+    '#ux-step2 .stats .s{text-align:left;width:33.33%;padding:0 6px 16px 0;box-sizing:border-box}',
+    '#ux-step2 .stats .v{font-size:15px;font-weight:400;white-space:nowrap}',
     '#ux-step2 .stats .l{font-size:10px;opacity:.55;margin-top:3px;letter-spacing:.06em}',
+    '#ux-step2 .stats .sub2{font-size:10px;opacity:.5;margin-top:2px;line-height:1.5;word-break:break-word}',
     '#ux-step2 .spacer{flex:1;min-height:44px}',
     '#ux-step2 .cta{background:#2b2b28;color:#fff;text-align:center;padding:14px;border-radius:999px;font-size:13px;font-weight:500;border:0;width:100%;cursor:pointer}',
     '#ux-step2 .secondary{background:#fff;color:#2b2b28;text-align:center;padding:13px;border-radius:999px;font-size:13px;font-weight:400;border:1px solid rgba(43,43,40,.16);width:100%;cursor:pointer;margin-bottom:12px}',
@@ -491,8 +493,16 @@
     '#ux-confirm .btns{display:flex;gap:10px}',
     '#ux-confirm .cancel{flex:1;background:#fff;color:#2b2b28;border:1px solid rgba(43,43,40,.18);padding:12px;border-radius:999px;font-size:13px;cursor:pointer}',
     '#ux-confirm .apply{flex:2;background:#2b2b28;color:#fff;border:0;padding:12px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer}',
-    '.ux-pending{outline:2px solid #2b2b28!important;outline-offset:2px;position:relative}',
-    '.ux-pending::after{content:"●";position:absolute;top:2px;right:6px;font-size:9px;color:#2b2b28}',
+    /* Staged setting (?v=20): paint the new choice as selected right
+       away and the old one as unselected -- no pending dot. The preview
+       still waits for confirm. */
+    'html body button.ux-has-thumb.ux-staged-sel{background:#f0f0ed!important;border:2px solid #2b2b28!important;padding:7px 5px 6px!important;font-weight:500!important}',
+    'html body button.ux-has-thumb.ux-staged-off{background:#fdfdfc!important;border:1px solid rgba(43,43,40,.12)!important;padding:8px 6px 7px!important;font-weight:400!important}',
+    'html body [data-ux-collapse] [role="group"]>button:not(.ux-has-thumb).ux-staged-sel,html body main fieldset [role="group"]>button:not(.ux-has-thumb).ux-staged-sel,.ux-pause-group button.ux-staged-sel{background:#2b2b28!important;color:#fff!important;font-weight:500!important}',
+    'html body [data-ux-collapse] [role="group"]>button:not(.ux-has-thumb).ux-staged-off,html body main fieldset [role="group"]>button:not(.ux-has-thumb).ux-staged-off,.ux-pause-group button.ux-staged-off{background:#f4f4f2!important;color:rgba(43,43,40,.72)!important;font-weight:400!important}',
+    'label.ux-staged-sel{background:#f0f0ed!important;border-radius:10px}',
+    'label.ux-staged-off{opacity:.55}',
+    'input.ux-staged-sel{outline:2px solid #2b2b28;outline-offset:2px}',
     'input[aria-label="Playback position"]{touch-action:none}',
     /* Multi-route merge (?v=15) */
     '#ux-step2 .seg-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}',
@@ -691,11 +701,24 @@
     var html = '<div class="in">';
     labels.forEach(function (lb, i) {
       var n = i + 1;
-      html += '<span class="st' + (n === cur ? ' on' : n < cur ? ' done' : '') + '">' +
+      var clickable = n < cur && (n !== 2 || step2.active);
+      html += '<span class="st' + (n === cur ? ' on' : n < cur ? ' done' : '') +
+        (clickable ? ' clickable' : '') + '" data-step="' + n + '">' +
         '<span class="n">' + (n < cur ? '✓' : n) + '</span>' + lb + '</span>';
       if (n < 4) html += '<span class="bar"></span>';
     });
     stepsEl.innerHTML = html + '</div>';
+    if (!stepsEl._uxClick) {
+      stepsEl._uxClick = true;
+      stepsEl.addEventListener('click', function (e) {
+        var st = e.target.closest && e.target.closest('.st.clickable');
+        if (!st) return;
+        var n = Number(st.getAttribute('data-step'));
+        if (n === 1) { resetStep2(); navigateApp('/'); }
+        else if (n === 2 && step2.active) navigateApp('/overview');
+        else if (n === 3) navigateApp('/flyover');
+      });
+    }
   }
 
   /* ---------- 3. Collapse settings ---------- */
@@ -760,8 +783,9 @@
       if (p.kind !== 'pause') return;
       document.querySelectorAll(
         '[data-ux-collapse] .ux-pause-group button[data-ux-pause="' + p.value + '"]'
-      ).forEach(function (b) { b.classList.add('ux-pending'); p.el = b; });
+      ).forEach(function (b) { p.el = b; });
     });
+    paintPending();
   }
   function syncPauseLang() {
     var g = document.querySelector('.ux-pause-group .lbl');
@@ -794,21 +818,13 @@
     e.preventDefault(); e.stopPropagation();
     if (v === segPause) {
       pendingSettings = pendingSettings.filter(function (p) { return p.kind !== 'pause'; });
-      clearPendingMarks();
-      pendingSettings.forEach(function (p) {
-        var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
-        if (mark && mark.classList) mark.classList.add('ux-pending');
-      });
+      paintPending();
       renderConfirmBar();
       return;
     }
     pendingSettings = pendingSettings.filter(function (p) { return p.kind !== 'pause'; });
     pendingSettings.push({ kind: 'pause', el: btn, value: v });
-    clearPendingMarks();
-    pendingSettings.forEach(function (p) {
-      var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
-      if (mark && mark.classList) mark.classList.add('ux-pending');
-    });
+    paintPending();
     renderConfirmBar();
   }, true);
 
@@ -817,6 +833,7 @@
      preview does not reload on every tap. Confirm replays the staged
      interactions; cancel discards them. */
   var pendingSettings = []; // {kind:'button'|'check'|'value', el, value}
+  var MULTI_GROUPS = { 'Live stats': true }; // legitimately multi-select
   var applyingSettings = false;
   var confirmEl = null;
   function settingsGrid() {
@@ -844,8 +861,30 @@
     confirmEl.classList.add('show');
   }
   function clearPendingMarks() {
-    document.querySelectorAll('.ux-pending').forEach(function (el) {
-      el.classList.remove('ux-pending');
+    document.querySelectorAll('.ux-pending,.ux-staged-sel,.ux-staged-off').forEach(function (el) {
+      el.classList.remove('ux-pending', 'ux-staged-sel', 'ux-staged-off');
+    });
+  }
+  function paintPending() {
+    clearPendingMarks();
+    pendingSettings.forEach(function (p) {
+      if (p.kind === 'check') {
+        var lab = p.el.closest('label') || p.el;
+        lab.classList.add('ux-pending', p.value ? 'ux-staged-sel' : 'ux-staged-off');
+        return;
+      }
+      if (p.kind === 'value') { p.el.classList.add('ux-pending', 'ux-staged-sel'); return; }
+      // button / pause: new choice looks selected now, old one unselected
+      var grp = p.el.closest && p.el.closest('[role="group"]');
+      var isMulti = grp && MULTI_GROUPS[grp.getAttribute('aria-label')];
+      var wasPressed = p.el.getAttribute('aria-pressed') === 'true';
+      p.el.classList.add('ux-pending',
+        (isMulti && wasPressed) ? 'ux-staged-off' : 'ux-staged-sel');
+      if (grp && !isMulti) {
+        grp.querySelectorAll('button[aria-pressed="true"]').forEach(function (b) {
+          if (b !== p.el) b.classList.add('ux-staged-off');
+        });
+      }
     });
   }
   function cancelSettings() {
@@ -884,7 +923,6 @@
       setTimeout(next, 180);
     })();
   }
-  var MULTI_GROUPS = { 'Live stats': true }; // legitimately multi-select
   function groupKeyOf(el) {
     var g = el.closest && el.closest('[role="group"]');
     if (!g) return null;
@@ -901,11 +939,7 @@
         return !(p.kind === 'button' && groupKeyOf(p.el) === key);
       });
       if (el.getAttribute('aria-pressed') === 'true') {
-        clearPendingMarks();
-        pendingSettings.forEach(function (p) {
-          var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
-          if (mark && mark.classList) mark.classList.add('ux-pending');
-        });
+        paintPending();
         renderConfirmBar();
         return;
       }
@@ -913,11 +947,7 @@
       pendingSettings = pendingSettings.filter(function (p) { return p.el !== el; });
     }
     pendingSettings.push({ kind: kind, el: el, value: value });
-    clearPendingMarks();
-    pendingSettings.forEach(function (p) {
-      var mark = p.kind === 'check' ? (p.el.closest('label') || p.el) : p.el;
-      if (mark && mark.classList) mark.classList.add('ux-pending');
-    });
+    paintPending();
     renderConfirmBar();
   }
   document.addEventListener('click', function (e) {
@@ -1330,11 +1360,15 @@
   function appPath() {
     return location.pathname.replace(/^\/garmin-route-animator/, '') || '/';
   }
-  function navigateApp(path) {
+  function navigateApp(path, replace) {
     var base = /^\/garmin-route-animator/.test(location.pathname) ? '/garmin-route-animator' : '';
-    history.pushState({}, '', base + path);
+    if (replace) history.replaceState({}, '', base + path);
+    else history.pushState({}, '', base + path);
     window.dispatchEvent(new PopStateEvent('popstate'));
   }
+  // Landing (index.html) resets prior activity before choose/sample so
+  // picking your own file after the sample does not merge with it.
+  window.__uxResetStep2 = function () { resetStep2(); };
   function resetStep2() {
     step2 = { active: false, data: null, photos: [], injected: 0, zipClickAt: 0, sig: '', route: null, customName: '' };
     if (step2El) step2El.classList.remove('show');
@@ -1659,6 +1693,23 @@
     var dist = afterLabel(['距離', 'Distance']);
     var time = afterLabel(['移動時間', 'Moving time']);
     var hr = afterLabel(['平均心率', 'Average heart rate', 'Avg heart rate', 'Heart rate']);
+    // Full overview data (?v=20): Step 2 shows the same stats the app's
+    // overview page shows, not just distance/time/HR.
+    function field(labels) {
+      for (var i = 0; i < lines.length - 1; i++) {
+        if (labels.indexOf(lines[i]) !== -1) {
+          var sub = lines[i + 2] || '';
+          if (!/elapsed|stopped|GAP|max|loss|over|最高|下降/.test(sub)) sub = '';
+          return [lines[i + 1], sub];
+        }
+      }
+      return ['', ''];
+    }
+    var fTime = field(['移動時間', 'Moving time']);
+    var fPace = field(['平均配速', 'Average pace', 'Avg pace', '平均速度', 'Average speed']);
+    var fHr = field(['平均心率', 'Average heart rate', 'Avg heart rate', 'Heart rate']);
+    var fGain = field(['總爬升', 'Elevation gain', 'Total ascent', 'Ascent']);
+    var fBest = field(['最佳配速', 'Best pace', 'Fastest pace', '最佳速度', 'Top speed']);
     // Require a real activity header (date line + moving time): during lazy
     // load the overview route briefly shows home marketing content whose
     // sample card also contains a distance.
@@ -1666,7 +1717,8 @@
       // Overview may still be in mi before the auto-km switch lands.
       var mi = dist.match(/^([\d.]+)\s*mi$/);
       if (lang === 'zh' && mi) dist = (parseFloat(mi[1]) * 1.60934).toFixed(2) + 'km';
-      step2.data = { name: name, date: dateLine, dist: dist, time: time, hr: hr };
+      step2.data = { name: name, date: dateLine, dist: dist, time: time, hr: hr,
+        fTime: fTime, fPace: fPace, fHr: fHr, fGain: fGain, fBest: fBest };
     }
   }
   function renderStep2() {
@@ -1676,7 +1728,7 @@
     var segSig = multi.segments.map(function (sg) {
       return sg.id + ':' + sg.color + ':' + sg.name;
     }).join(',');
-    var sig = [lang, multi.active, d.name, d.date, d.dist, d.time, d.hr,
+    var sig = [lang, multi.active, JSON.stringify(d),
       step2.photos.length, step2.route ? step2.route.length : 0,
       segSig, multi.mergedName, segPause].join('|');
     if (sig === step2.sig) return;
@@ -1719,9 +1771,23 @@
       step2El.querySelector('.hud-l').textContent = t(
         '每段一種顏色', 'One colour per part');
       step2El.querySelector('.hud-r').textContent = fmtDistKm(totalDist);
+      var totalGain = 0, hasEle = false;
+      segs.forEach(function (sg) {
+        var ref = null;
+        sg.points.forEach(function (q) {
+          if (!isFinite(q.ele)) return;
+          hasEle = true;
+          if (ref === null) { ref = q.ele; return; }
+          if (q.ele - ref >= 3) { totalGain += q.ele - ref; ref = q.ele; }
+          else if (ref - q.ele >= 3) ref = q.ele;
+        });
+      });
       var mstats = [[fmtDistKm(totalDist), t('總距離', 'TOTAL DISTANCE')],
         [fmtDur(totalDur), t('總時間', 'TOTAL TIME')],
         [String(segs.length), t('段數', 'PARTS')]];
+      if (hasEle && totalGain > 0) {
+        mstats.push(['+' + Math.round(totalGain) + 'm', t('總爬升', 'ELEV GAIN')]);
+      }
       step2El.querySelector('.stats').innerHTML = mstats.map(function (x) {
         return '<div class="s"><div class="v">' + x[0] + '</div><div class="l">' + x[1] + '</div></div>';
       }).join('');
@@ -1761,11 +1827,17 @@
         ? t('● 起點　● 終點', '● start　● finish') : t('路線示意', 'Route sketch');
       step2El.querySelector('.hud-r').textContent = d.dist || '';
       var stats = [];
-      if (d.dist) stats.push([d.dist, t('距離', 'DISTANCE')]);
-      if (d.time) stats.push([d.time, t('時間', 'TIME')]);
-      if (d.hr && /\d/.test(d.hr)) stats.push([d.hr.replace(/\s+/g, ''), t('平均心率', 'AVG HR')]);
+      if (d.dist) stats.push([d.dist, t('距離', 'DISTANCE'), '']);
+      if (d.fTime && d.fTime[0]) stats.push([d.fTime[0], t('移動時間', 'MOVING TIME'), d.fTime[1]]);
+      else if (d.time) stats.push([d.time, t('時間', 'TIME'), '']);
+      if (d.fPace && /\d/.test(d.fPace[0])) stats.push([d.fPace[0].replace(/\s+/g, ''), t('平均配速', 'AVG PACE'), d.fPace[1]]);
+      if (d.fHr && /\d/.test(d.fHr[0])) stats.push([d.fHr[0].replace(/\s+/g, ''), t('平均心率', 'AVG HR'), d.fHr[1]]);
+      else if (d.hr && /\d/.test(d.hr)) stats.push([d.hr.replace(/\s+/g, ''), t('平均心率', 'AVG HR'), '']);
+      if (d.fGain && /\d/.test(d.fGain[0])) stats.push([d.fGain[0].replace(/\s+/g, ''), t('總爬升', 'ELEV GAIN'), d.fGain[1]]);
+      if (d.fBest && /\d/.test(d.fBest[0])) stats.push([d.fBest[0].replace(/\s+/g, ''), t('最佳配速', 'BEST PACE'), d.fBest[1]]);
       step2El.querySelector('.stats').innerHTML = stats.map(function (x) {
-        return '<div class="s"><div class="v">' + x[0] + '</div><div class="l">' + x[1] + '</div></div>';
+        return '<div class="s"><div class="v">' + escHtml(x[0]) + '</div><div class="l">' + x[1] + '</div>' +
+          (x[2] ? '<div class="sub2">' + escHtml(x[2]) + '</div>' : '') + '</div>';
       }).join('');
       step2El.querySelector('#ux-m-list').innerHTML = '';
       step2El.querySelector('#ux-m-pause').style.display = 'none';
@@ -1810,7 +1882,7 @@
         step2.data = null;
         step2.sig = '';
         hideToast();
-        navigateApp('/overview');
+        navigateApp('/overview', true);
         return;
       }
       if (p === '/library') {
