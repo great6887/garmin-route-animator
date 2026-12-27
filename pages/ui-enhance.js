@@ -58,12 +58,44 @@
     if (SEG_PAUSE_OPTIONS.indexOf(sp) !== -1) segPause = sp;
   } catch (e) {}
   window.__uxSegPause = segPause;
+  /* Total time cap (?v=27): user sets a TOTAL video length limit
+     (opening + route + photo cards + pauses + ending), not the route
+     playback time. The patched timeline builder in lengths-*.js reads
+     window.__uxTotalCap (seconds, 0 = unlimited) and allocates:
+     fixed segments first, photo-card time per placed photo, the rest
+     to route speed. Extreme cases (many photos, tiny cap) compress
+     card dwell via a final uniform warp so the cap always holds. */
+  var totalCap = 0;
+  try {
+    var tc = parseFloat(localStorage.getItem('ux:totalCap'));
+    if (tc >= 15 && tc <= 600) totalCap = tc;
+  } catch (e) {}
+  window.__uxTotalCap = totalCap;
+  window.__uxPhotoCount = window.__uxPhotoCount || 0;
+  function setTotalCap(v) {
+    totalCap = v;
+    window.__uxTotalCap = v;
+    try { localStorage.setItem('ux:totalCap', String(v)); } catch (e) {}
+  }
+  function fmtMS(sec) {
+    sec = Math.max(0, Math.round(sec));
+    return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
+  }
+  function parseMS(str) {
+    var m = /^\s*(?:(\d+)\s*[:：]\s*)?(\d{1,2})\s*$/.exec(String(str || ''));
+    if (!m) return null;
+    var v = (m[1] ? parseInt(m[1], 10) * 60 : 0) + parseInt(m[2], 10);
+    return v >= 15 && v <= 600 ? v : null;
+  }
   window.__uxSegBounds = [];
   function setSegPause(v) {
     segPause = v;
     window.__uxSegPause = v;
     try { localStorage.setItem('ux:segPause', String(v)); } catch (e) {}
   }
+  window.__uxRebuildTimeline = function () {
+    if (appPath() === '/flyover') rebuildTimeline();
+  };
   function rebuildTimeline() {
     // The app rebuilds its timeline on container resize; nudge the
     // frame width by 1px and back so a pause change takes effect
@@ -522,6 +554,12 @@
     '.ux-simple-panel .ux-pause-group{margin-top:0}',
     '.ux-simple-panel .ux-pause-group .lbl{margin:14px 0 6px}',
     '.ux-simple-panel .ux-thumb svg{width:100%;height:100%;display:block}',
+    '.ux-simple-panel .ux-spacer{width:46px;height:30px;flex:none;margin:0!important}',
+    '.ux-cap-row{display:flex;align-items:center;gap:10px;padding:8px 10px}',
+    '.ux-cap-row input[type=range]{flex:1;accent-color:#2b2b28;min-width:0}',
+    '.ux-cap-row input[type=text]{width:58px;flex:none;padding:7px 4px;border:1px solid rgba(43,43,40,.20);border-radius:9px;font-size:13px;text-align:center;font-family:inherit;font-variant-numeric:tabular-nums;background:#fff;color:#2b2b28}',
+    '.ux-cap-est{font-size:11.5px;color:rgba(43,43,40,.62);padding:2px 10px 8px;font-variant-numeric:tabular-nums}',
+    '.ux-cap-off{opacity:.38;pointer-events:none}',
     '.ux-simple-panel .photos-btn{width:100%;padding:13px;border-radius:999px;border:1px solid rgba(43,43,40,.16);background:#fff;color:#2b2b28;font-size:13px;cursor:pointer;font-family:inherit}',
     /* Multi-route merge (?v=15) */
     '#ux-step2 .seg-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}',
@@ -862,6 +900,41 @@
     panel.setAttribute('data-ux', 'simple-' + key);
     btn.after(panel);
     panel.addEventListener('click', function (e) { simplePanelClick(key, e); });
+    panel.addEventListener('input', function (e) {
+      var r = e.target.closest && e.target.closest('input[data-ux-cap-range]');
+      if (!r) return;
+      var v = Number(r.value);
+      var txt = panel.querySelector('input[data-ux-cap-text]');
+      if (txt) txt.value = fmtMS(v);
+      var none = panel.querySelector('button[data-ux-cap-none]');
+      if (none) none.classList.remove('on');
+      var row = panel.querySelector('.ux-cap-row');
+      if (row) row.classList.remove('ux-cap-off');
+      stageCap(key, v);
+      var est = panel.querySelector('[data-ux-cap-est]');
+      if (est) est.textContent = capEstimateText(key);
+    });
+    panel.addEventListener('change', function (e) {
+      var txt = e.target.closest && e.target.closest('input[data-ux-cap-text]');
+      if (!txt) return;
+      var v = parseMS(txt.value);
+      if (v === null) {
+        txt.value = fmtMS(effCap(key) || 60);
+        showToast(t('請輸入 0:15 到 10:00 之間的分:秒',
+          'Enter m:ss between 0:15 and 10:00'), true);
+        return;
+      }
+      txt.value = fmtMS(v);
+      var r = panel.querySelector('input[data-ux-cap-range]');
+      if (r) r.value = Math.min(180, Math.max(15, v));
+      var none = panel.querySelector('button[data-ux-cap-none]');
+      if (none) none.classList.remove('on');
+      var row = panel.querySelector('.ux-cap-row');
+      if (row) row.classList.remove('ux-cap-off');
+      stageCap(key, v);
+      var est = panel.querySelector('[data-ux-cap-est]');
+      if (est) est.textContent = capEstimateText(key);
+    });
     function paint() {
       var open = !!openState[key];
       target.style.display = '';
@@ -1027,6 +1100,67 @@
     }
     return -1;
   }
+  function stagedCap() {
+    var p = pendingSettings.filter(function (x) { return x.kind === 'cap'; })[0];
+    return p ? p.value : null;
+  }
+  function effCap(key) {
+    if (key === 'flyover') {
+      var sc = stagedCap();
+      if (sc !== null) return sc;
+    }
+    return totalCap;
+  }
+  function capEstimateText(key) {
+    var cap = effCap(key);
+    var cur = Number(window.__uxTotalDuration) || 0;
+    var range = document.querySelector(
+      'input[type="range"][aria-label="Playback position"]');
+    if (range && Number(range.max) > 0) cur = Number(range.max);
+    var photos = Number(window.__uxPhotoCount) || step2.photos.length;
+    if (!cap) {
+      return t('預估總時間：約 ' + (cur ? fmtMS(cur) : '—') +
+        '（含開場、照片、結尾；已選 ' + photos + ' 張照片）',
+        'Estimated total: ~' + (cur ? fmtMS(cur) : '—') +
+        ' (incl. opening, photos, ending; ' + photos + ' photo(s))');
+    }
+    var est = cur ? Math.min(cur, cap) : cap;
+    return t('預估總時間：約 ' + fmtMS(est) + '（上限 ' + fmtMS(cap) +
+      '，含開場、照片、結尾；已選 ' + photos + ' 張照片）',
+      'Estimated total: ~' + fmtMS(est) + ' (limit ' + fmtMS(cap) +
+      ', incl. opening, photos, ending; ' + photos + ' photo(s))');
+  }
+  function capGroupHtml(key) {
+    var cap = effCap(key);
+    var sliderVal = cap || 60;
+    return '<div class="lbl">' + t('總時間上限', 'Total time limit') +
+      '</div><div class="opts"><button type="button" data-ux-cap-none="1"' +
+      (!cap ? ' class="on"' : '') + '><span class="ux-check">✓</span>' +
+      '<span class="ux-spacer" aria-hidden="true"></span>' +
+      '<span class="ux-name">' + t('不限', 'No limit') + '</span></button>' +
+      '<div class="ux-cap-row' + (!cap ? ' ux-cap-off' : '') + '">' +
+      '<input type="range" data-ux-cap-range="1" min="15" max="180" step="5" value="' +
+      sliderVal + '" aria-label="' + t('總時間上限', 'Total time limit') + '">' +
+      '<input type="text" data-ux-cap-text="1" value="' + fmtMS(sliderVal) +
+      '" inputmode="numeric" aria-label="' +
+      t('總時間上限（分:秒）', 'Total time limit (m:ss)') + '"></div>' +
+      '<div class="ux-cap-est" data-ux-cap-est="1">' +
+      capEstimateText(key) + '</div></div>';
+  }
+  function stageCap(key, v) {
+    if (key === 'export') {
+      setTotalCap(v);
+      setTimeout(paintSimplePanels, 60);
+      return;
+    }
+    pendingSettings = pendingSettings.filter(function (p) {
+      return p.kind !== 'cap';
+    });
+    if (v !== totalCap) {
+      pendingSettings.push({ kind: 'cap', el: null, value: v });
+    }
+    renderConfirmBar();
+  }
   function simplePanelHtml(key) {
     var btns = appMapButtons(key);
     var pressed = btns.findIndex(function (x) {
@@ -1062,6 +1196,7 @@
       });
       html += '</div>';
     }
+    html += capGroupHtml(key);
     if (key === 'flyover' && multi.active && multi.segments.length >= 2) {
       html += '<div class="ux-pause-group" data-ux="seg-pause">' +
         pauseGroupHtml() + '</div>';
@@ -1088,7 +1223,9 @@
       var key = panel.getAttribute('data-ux') === 'simple-export'
         ? 'export' : 'flyover';
       if (panel.style.display === 'none') return;
-      var sig = [key, lang, segPause, step2.photos.length,
+      var sig = [key, lang, segPause, totalCap,
+        Math.round(Number(window.__uxTotalDuration) || 0),
+        Number(window.__uxPhotoCount) || 0, step2.photos.length,
         multi.active && multi.segments.length,
         appMapButtons(key).map(function (x) {
           return x.getAttribute('aria-pressed') === 'true' ? '1' : '0';
@@ -1115,6 +1252,12 @@
     });
   }
   function simplePanelClick(key, e) {
+    var capNone = e.target.closest && e.target.closest('button[data-ux-cap-none]');
+    if (capNone) {
+      stageCap(key, 0);
+      setTimeout(paintSimplePanels, 60);
+      return;
+    }
     var mapBtn = e.target.closest && e.target.closest('button[data-ux-map]');
     if (mapBtn) {
       var appBtn = appMapButtons(key)[Number(mapBtn.getAttribute('data-ux-map'))];
@@ -1197,6 +1340,7 @@
     paintingPending = true;
     clearPendingMarks();
     pendingSettings.forEach(function (p) {
+      if (p.kind === 'cap' || !p.el) return;
       if (p.kind === 'check') {
         var lab = p.el.closest('label') || p.el;
         lab.classList.add('ux-pending', p.value ? 'ux-staged-sel' : 'ux-staged-off');
@@ -1230,6 +1374,10 @@
     pendingSettings = [];
     clearPendingMarks();
     renderConfirmBar();
+    document.querySelectorAll('.ux-simple-panel').forEach(function (pn) {
+      pn._uxSig = null;
+    });
+    paintSimplePanels();
     showToast(t('已取消設定變更', 'Setting changes discarded'), false);
   }
   function setNativeValue(el, value) {
@@ -1255,6 +1403,7 @@
       var it = items[i++];
       try {
         if (it.kind === 'pause') { setSegPause(it.value); paintPauseGroups(); rebuildTimeline(); }
+        else if (it.kind === 'cap') { setTotalCap(it.value); rebuildTimeline(); setTimeout(paintSimplePanels, 700); }
         else if (it.kind === 'button') it.el.click();
         else if (it.kind === 'check') it.el.click(); // DOM tick was pre-moved
         else if (it.kind === 'value') setNativeValue(it.el, it.value);
@@ -2239,6 +2388,9 @@
           inp.dispatchEvent(new Event('input', { bubbles: true }));
           inp.dispatchEvent(new Event('change', { bubbles: true }));
           step2.injected = step2.photos.length;
+          // Cap allocation reads the photo count when the app rebuilds
+          // its timeline after this injection (?v=27).
+          window.__uxPhotoCount = step2.photos.length;
           return;
         } catch (e) { /* fall through to retry */ }
       }
